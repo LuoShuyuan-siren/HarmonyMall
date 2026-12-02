@@ -49,3 +49,7 @@ OrderStatus：PENDING_PAYMENT、PAID、CANCELLED。
 page 从1开始，pageSize 1—50；默认排序 sortOrder、id，价格排序以 id 作相同价格时的次序。keyword 去首尾空格，最长100字，作为字面字符串查询，不拼接 SQL。minPriceCents≤maxPriceCents。Quote 有效期5分钟，用户隔离、内存保存；进程重启后失效，提交仍重新核验价格和商品可用性。
 
 所有登录后接口从可信 SessionContext 获取 userId，不接受页面随意传入 userId。SessionContext 带 generation，退出/切换账号后旧异步请求不得写入新用户状态。
+
+## 公共基础实现同步
+
+公共类型已实现于 entry/src/main/ets/models/Models.ets；CheckoutQuote.budget 为可选，由页面组合预算服务以避免模块循环依赖。凭据算法与业务服务仍未实现。

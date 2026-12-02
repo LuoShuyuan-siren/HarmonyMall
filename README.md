@@ -32,3 +32,5 @@ AppScope 为应用配置，entry 为唯一 HAP。entry/src/main/ets 下保留官
 - [跨模块接口](docs/architecture/module-interfaces.md)
 
 以上为设计基线，尚无实现；业务开发仍等待完整原型及组长实施安排。
+
+公共基础代码已落地，组员接入请先阅读 [公共基础接入指南](docs/development/shared-foundation.md)。完整业务页面与服务尚未实现。

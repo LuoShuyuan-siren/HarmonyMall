@@ -17,3 +17,7 @@
 GitHub 私有仓库已创建：https://github.com/LuoShuyuan-siren/HarmonyMall 。main、develop 及四个 feature 分支已成功推送并核对远程引用；首次提交为 4bf68d379ae7a0862fdddd3f497ecd8c1fa92761。未配置协作者或分支保护，不声称 CI 已通过。首次提交及分支结果以实际 Git 输出为准。
 
 后续：组长收集成员账号后邀请协作；提供完整页面原型、公共模型及接口，再进入 V0.1。课堂汇报为2026年12月7日。
+
+## 公共基础实施补充
+
+组长提供 UI demo 并授权后，公共模型、服务契约、RDB v1 初始化及四栏导航骨架已实现。最终 assembleHap BUILD SUCCESSFUL in 9 s 779 ms，主机数据库约束检查通过；模拟器安装、启动及初始化后四栏布局已验证。保留 SDK 的可能抛异常提示，未配置签名。业务服务、商品种子及完整页面未实现，接入说明见 ../development/shared-foundation.md。

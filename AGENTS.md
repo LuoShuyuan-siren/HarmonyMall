@@ -30,3 +30,7 @@
 ## 公共契约设计阶段（2026-12-02）
 
 组长已授权设计公共模型、数据库表和跨模块接口，基线见 docs/architecture/data-models.md、database-schema.md、module-interfaces.md。本授权允许完善设计文档，尚不允许实现数据库、接口代码或业务页面。此前“不冻结字段”约束对这三份设计基线调整为由组长统一维护；业务开发仍等待完整原型及实施安排。
+
+## 公共基础实现授权
+
+组长已提供 HarmonyMall-UI-demo.html 参考并授权实现公共契约、数据库基础设施和导航骨架。本次授权覆盖 models、infrastructure、common 和导航入口，不扩展为完整业务实现。各模块通过 models/contracts/Services.ets 接入，禁止另建冲突契约。
