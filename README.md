@@ -24,3 +24,11 @@ AppScope 为应用配置，entry 为唯一 HAP。entry/src/main/ets 下保留官
 安装团队统一的 DevEco Studio 及配套 SDK，用 IDE 打开根目录，同步 ohpm 依赖，选择 Phone 模拟器。首次运行先验证官方模板，再开发业务。环境版本及构建命令见环境文档。本机路径、签名及缓存不提交。
 
 等待组长完整原型、公共模型及接口设计后再开始业务开发。预算仅提醒，不阻断消费。F23 个性化推荐暂不实现；不接入真实支付、后端、云认证、物流、真实库存或设备同步。
+
+## 公共契约设计入口
+
+- [公共数据模型](docs/architecture/data-models.md)
+- [数据库表结构](docs/architecture/database-schema.md)
+- [跨模块接口](docs/architecture/module-interfaces.md)
+
+以上为设计基线，尚无实现；业务开发仍等待完整原型及组长实施安排。
