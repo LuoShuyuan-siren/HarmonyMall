@@ -93,10 +93,10 @@ struct Index {
     Navigation(appPathStack) {
       if (this.ready) {
         Tabs({ barPosition: BarPosition.End }) {
-          TabContent() { this.section('HarmonyMall.', 'Less, but better. 商品内容待接入。') }.tabBar('首页')
+          TabContent() { CatalogHome() }.tabBar('首页')
           TabContent() { CartPage() }.tabBar('购物车')
           TabContent() { this.section('消费', '预算及消费统计模块待接入。') }.tabBar('消费')
-          TabContent() { this.section('我的', '账户模块待接入。') }.tabBar('我的')
+          TabContent() { AccountHome() }.tabBar('我的')
         }.barMode(BarMode.Fixed).barBackgroundColor(Theme.CONTENT)
       } else {
         Column({ space: 24 }) {
