@@ -1,7 +1,17 @@
+import { AccountHome } from '../features/account/pages/AccountHome';
+import { AccountDestination, isAccountDestination } from '../features/account/pages/AccountDestination';
+import { registerAccountServices } from '../features/account/services/AccountServices';
+import { CatalogHome } from '../features/catalog/pages/CatalogBrowse';
+import { CatalogDestination, isCatalogDestination } from '../features/catalog/pages/CatalogDestination';
+import { registerCatalogServices } from '../features/catalog/services/CatalogServices';
 import { common } from '@kit.AbilityKit';
 import { Theme } from '../common/theme/Theme';
 import { appContainer } from '../infrastructure/AppContainer';
 import { appPathStack, RouteName, openRoute } from '../navigation/Routes';
+import { CartPage } from '../features/shopping/pages/CartPage';
+import { CheckoutPage } from '../features/shopping/pages/CheckoutPage';
+import { OrderDetailPage } from '../features/shopping/pages/OrderDetailPage';
+import { registerShoppingServices } from '../features/shopping/services/ShoppingServices';
 
 @Entry
 @Component
@@ -17,12 +27,28 @@ struct Index {
     try {
       await appContainer.database.initialize(this.getUIContext().getHostContext() as common.UIAbilityContext);
       await appContainer.preferences.initialize(this.getUIContext().getHostContext() as common.UIAbilityContext);
+      await registerCatalogServices(appContainer, this.getUIContext().getHostContext() as common.UIAbilityContext);
+      registerAccountServices(appContainer);
+      registerShoppingServices();
       this.ready = true;
     } catch (error) { this.failed = true; }
   }
 
   @Builder
   destination(name: string) {
+    if (isAccountDestination(name)) {
+      AccountDestination({ route: name })
+    } else if (isCatalogDestination(name)) {
+      CatalogDestination({ route: name })
+    } else if (name === RouteName.CHECKOUT) {
+      NavDestination() {
+        CheckoutPage()
+      }.title('确认订单')
+    } else if (name === RouteName.ORDER_DETAIL) {
+      NavDestination() {
+        OrderDetailPage()
+      }.title('订单详情')
+    } else {
     NavDestination() {
       Column({ space: 24 }) {
         Text('页面待接入').fontSize(24).fontColor(Theme.PRIMARY)
@@ -30,6 +56,7 @@ struct Index {
       }.padding(Theme.PAGE_MARGIN).width('100%').height('100%')
       .justifyContent(FlexAlign.Center).backgroundColor(Theme.PAGE)
     }.title(this.routeTitle(name))
+    }
   }
 
   private routeTitle(name: string): string {
@@ -67,7 +94,7 @@ struct Index {
       if (this.ready) {
         Tabs({ barPosition: BarPosition.End }) {
           TabContent() { this.section('HarmonyMall.', 'Less, but better. 商品内容待接入。') }.tabBar('首页')
-          TabContent() { this.section('购物车', '购物车模块待接入。') }.tabBar('购物车')
+          TabContent() { CartPage() }.tabBar('购物车')
           TabContent() { this.section('消费', '预算及消费统计模块待接入。') }.tabBar('消费')
           TabContent() { this.section('我的', '账户模块待接入。') }.tabBar('我的')
         }.barMode(BarMode.Fixed).barBackgroundColor(Theme.CONTENT)
