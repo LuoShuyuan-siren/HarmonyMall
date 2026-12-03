@@ -5,10 +5,12 @@ import { Category, PageResult, Product, ProductQuery, ProductSort } from '../../
 import { ErrorCode, Failure, Result } from '../../../models/contracts/Result';
 import { CatalogService } from '../../../models/contracts/Services';
 import { CatalogRepository } from '../repositories/CatalogRepository';
+import { catalogHistoryStore } from './CatalogHistoryStore';
+import { CatalogSeedProduct, registerCatalogSpecifications } from './CatalogSpecifications';
 
 interface CatalogSeed {
   categories: Category[];
-  products: Product[];
+  products: CatalogSeedProduct[];
 }
 
 export async function registerCatalogServices(container: AppContainer, context: common.Context): Promise<void> {
@@ -17,6 +19,8 @@ export async function registerCatalogServices(container: AppContainer, context: 
   const seed = JSON.parse(util.TextDecoder.create('utf-8').decodeToString(bytes)) as CatalogSeed;
   validateSeed(seed);
   await repository.importSeed(seed.categories, seed.products);
+  registerCatalogSpecifications(seed.products);
+  await catalogHistoryStore.initialize(context);
   container.catalog = new LocalCatalogService(repository);
 }
 

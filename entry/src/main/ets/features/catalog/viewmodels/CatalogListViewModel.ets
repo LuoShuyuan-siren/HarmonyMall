@@ -60,6 +60,11 @@ export class CatalogListViewModel {
     this.revision++;
   }
 
+  reset(): void {
+    this.cancel();
+    this.update({ items: [], page: 0, hasMore: false, loading: CatalogLoad.IDLE, error: '' });
+  }
+
   private update(state: CatalogListState): void {
     this.state = state;
     this.publish(state);

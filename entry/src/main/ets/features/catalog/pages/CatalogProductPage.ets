@@ -4,8 +4,12 @@ import { appContainer } from '../../../infrastructure/AppContainer';
 import { BudgetImpact, Product, SessionSnapshot } from '../../../models/Models';
 import { ErrorCode } from '../../../models/contracts/Result';
 import { openRoute, RouteName } from '../../../navigation/Routes';
+import { CatalogComparisonSheet } from '../components/CatalogComparisonSheet';
 import { formatCatalogPrice } from '../components/CatalogFormatting';
 import { CatalogImage } from '../components/CatalogImage';
+import { CatalogProductCard } from '../components/CatalogProductCard';
+import { CatalogSpecifications, getCatalogSpecifications } from '../services/CatalogSpecifications';
+import { catalogComparison } from '../viewmodels/CatalogComparison';
 import { CatalogDetailViewModel, catalogQuantityLimit } from '../viewmodels/CatalogDetailViewModel';
 import { catalogRecentViews } from '../viewmodels/CatalogRecentViews';
 
@@ -28,11 +32,18 @@ export struct CatalogProductPage {
   @State private favoriteFeedback: string = '';
   @State private budget: BudgetImpact | undefined = undefined;
   @State private budgetFeedback: string = '';
+  @State private related: Product[] = [];
+  @State private relatedLoading: boolean = false;
+  @State private relatedFailed: boolean = false;
+  @State private comparison: Product[] = [];
+  @State private comparisonOpen: boolean = false;
+  @State private comparisonFeedback: string = '';
   private readonly model: CatalogDetailViewModel = new CatalogDetailViewModel();
   private session: SessionSnapshot = appContainer.session.current();
   private live: boolean = false;
   private favoriteRevision: number = 0;
   private budgetRevision: number = 0;
+  private relatedRevision: number = 0;
 
   aboutToAppear(): void {
     this.live = true;
@@ -41,11 +52,13 @@ export struct CatalogProductPage {
 
   aboutToDisappear(): void {
     this.live = false;
+    this.relatedRevision++;
   }
 
   private async load(): Promise<void> {
     this.loading = true;
     this.error = '';
+    const session = appContainer.session.current();
     const result = await this.model.load(this.productId);
     if (!this.live) {
       return;
@@ -53,13 +66,33 @@ export struct CatalogProductPage {
     if (result.ok === true) {
       this.product = result.value;
       this.quantity = 1;
-      catalogRecentViews.record(result.value);
+      if (appContainer.session.isCurrent(session)) {
+        catalogRecentViews.record(result.value);
+      }
       this.refreshSession();
+      this.loadRelated(result.value);
     } else {
       this.error = result.message;
       this.retryable = result.retryable;
     }
     this.loading = false;
+  }
+
+  private async loadRelated(item: Product): Promise<void> {
+    const revision = ++this.relatedRevision;
+    this.related = [];
+    this.relatedLoading = true;
+    this.relatedFailed = false;
+    const result = await this.model.relatedProducts(item);
+    if (!this.live || revision !== this.relatedRevision || this.product?.id !== item.id) {
+      return;
+    }
+    this.relatedLoading = false;
+    if (result.ok === true) {
+      this.related = result.value;
+    } else {
+      this.relatedFailed = true;
+    }
   }
 
   private refreshSession(): void {
@@ -69,13 +102,88 @@ export struct CatalogProductPage {
       this.added = false;
       this.cartFeedback = '';
       this.favoriteFeedback = '';
+      this.comparisonOpen = false;
     }
+    this.comparisonFeedback = '';
+    this.comparison = catalogComparison.current();
     this.loggedIn = this.session.userId !== undefined;
     const product = this.product;
     if (product) {
       this.readFavorite(product);
       this.readBudget(product);
     }
+  }
+
+  private toggleComparison(product: Product): void {
+    this.comparisonFeedback = catalogComparison.toggle(product);
+    this.comparison = catalogComparison.current();
+  }
+
+  @Builder
+  comparisonSheet() {
+    CatalogComparisonSheet({
+      products: this.comparison,
+      onRemove: (id: string): void => {
+        catalogComparison.remove(id);
+        this.comparison = catalogComparison.current();
+        this.comparisonFeedback = '';
+      }
+    })
+  }
+
+  @Builder
+  specificationRow(label: string, value: string) {
+    Row({ space: 10 }) {
+      Text(label).width(66).fontSize(14).fontColor(Theme.SECONDARY)
+      Text(value).layoutWeight(1).fontSize(14).fontColor(Theme.PRIMARY)
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Top)
+  }
+
+  @Builder
+  specificationCard(spec: CatalogSpecifications | undefined) {
+    Column({ space: 8 }) {
+      Text('商品规格').fontSize(17).fontWeight(FontWeight.Medium).fontColor(Theme.PRIMARY)
+      if (spec) {
+        this.specificationRow('材质', spec.material)
+        this.specificationRow('尺寸', spec.size)
+        this.specificationRow('其他规格', spec.detail)
+      } else {
+        Text('暂无规格信息').fontSize(14).fontColor(Theme.SECONDARY)
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(12)
+    .borderRadius(Theme.CARD_RADIUS)
+    .backgroundColor(Theme.CONTENT)
+  }
+
+  @Builder
+  comparisonActions(item: Product) {
+    Column({ space: 8 }) {
+      Row({ space: 8 }) {
+        Button(this.comparison.some((product: Product): boolean => product.id === item.id) ? '移除对比' : '加入对比')
+          .layoutWeight(1).height(44).fontColor(Theme.PRIMARY).backgroundColor(Theme.CONTENT)
+          .borderRadius(Theme.BUTTON_RADIUS)
+          .onClick(() => { this.toggleComparison(item); })
+        if (this.comparison.length > 0) {
+          Button('查看对比（' + this.comparison.length + '/2）')
+            .layoutWeight(1).height(44).backgroundColor(Theme.PRIMARY).borderRadius(Theme.BUTTON_RADIUS)
+            .onClick(() => { this.comparisonOpen = true; })
+        }
+      }
+      .width('100%')
+      if (this.comparisonFeedback) {
+        Text(this.comparisonFeedback).fontSize(13).fontColor(Theme.SECONDARY)
+      } else if (this.comparison.length === 1 &&
+        this.comparison.some((product: Product): boolean => product.id === item.id)) {
+        Text('再选一件同分类商品即可对比。').fontSize(13).fontColor(Theme.SECONDARY)
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   private async readFavorite(product: Product): Promise<void> {
@@ -263,6 +371,39 @@ export struct CatalogProductPage {
   }
 
   @Builder
+  relatedProducts(item: Product) {
+    Column({ space: 12 }) {
+      Text('同类商品').fontSize(17).fontWeight(FontWeight.Medium).fontColor(Theme.PRIMARY)
+      if (this.relatedLoading) {
+        Text('正在加载同类商品').fontSize(14).fontColor(Theme.SECONDARY)
+      } else if (this.relatedFailed) {
+        Row({ space: 8 }) {
+          Text('同类商品加载失败').fontSize(14).fontColor(Theme.SECONDARY)
+          Button('重试').fontColor(Theme.PRIMARY).backgroundColor(Theme.CONTENT)
+            .height(36).borderRadius(Theme.BUTTON_RADIUS)
+            .onClick(() => { this.loadRelated(item); })
+        }
+      } else {
+        Scroll() {
+          Row({ space: 12 }) {
+            ForEach(this.related, (product: Product) => {
+              Column() {
+                CatalogProductCard({ product })
+              }
+              .width(128)
+            }, (product: Product): string => product.id)
+          }
+        }
+        .width('100%')
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
   detail(item: Product) {
     Column() {
       Scroll() {
@@ -284,7 +425,9 @@ export struct CatalogProductPage {
           }
           Divider().color(Theme.DIVIDER)
           Text(item.description).fontSize(16).lineHeight(24).fontColor(Theme.SECONDARY)
+          this.specificationCard(getCatalogSpecifications(item.id))
           if (item.isActive) {
+            this.comparisonActions(item)
             this.quantityPicker(item)
             if (this.budget) {
               this.budgetCard(this.budget)
@@ -293,6 +436,9 @@ export struct CatalogProductPage {
             }
           } else {
             Text('该商品已下架').fontSize(15).fontColor(Theme.SECONDARY)
+          }
+          if (this.relatedLoading || this.relatedFailed || this.related.length > 0) {
+            this.relatedProducts(item)
           }
         }
         .width('100%')
@@ -356,5 +502,8 @@ export struct CatalogProductPage {
     .width('100%')
     .height('100%')
     .backgroundColor(Theme.PAGE)
+    .bindSheet($$this.comparisonOpen, this.comparisonSheet(), {
+      height: SheetSize.MEDIUM, title: { title: '商品对比' }, backgroundColor: Theme.PAGE
+    })
   }
 }

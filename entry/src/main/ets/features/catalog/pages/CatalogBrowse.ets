@@ -1,6 +1,6 @@
 import { Theme } from '../../../common/theme/Theme';
 import { appContainer } from '../../../infrastructure/AppContainer';
-import { Category, Product, ProductSort } from '../../../models/Models';
+import { Category, Product, ProductSort, SessionSnapshot } from '../../../models/Models';
 import { openRoute, RouteName } from '../../../navigation/Routes';
 import { CatalogProductCard } from '../components/CatalogProductCard';
 import { CatalogImage } from '../components/CatalogImage';
@@ -8,6 +8,7 @@ import { CatalogRow, CatalogRowSource } from '../components/CatalogRowSource';
 import { catalogSortLabel, formatCatalogPrice, parseCatalogPrice } from '../components/CatalogFormatting';
 import { CatalogListState, CatalogListViewModel, CatalogLoad } from '../viewmodels/CatalogListViewModel';
 import { catalogRecentViews } from '../viewmodels/CatalogRecentViews';
+import { catalogSearchHistory } from '../viewmodels/CatalogSearchHistory';
 
 @Component
 struct CatalogBrowse {
@@ -27,6 +28,7 @@ struct CatalogBrowse {
   @State private priceError: string = '';
   @State private refreshing: boolean = false;
   @State private recent: Product[] = [];
+  @State private searchHistory: string[] = [];
   @State private result: CatalogListState = { items: [], page: 0, hasMore: false, loading: CatalogLoad.IDLE, error: '' };
   private readonly rows: CatalogRowSource = new CatalogRowSource();
   private readonly listScroller: Scroller = new Scroller();
@@ -38,16 +40,21 @@ struct CatalogBrowse {
     this.refreshing = state.loading === CatalogLoad.REFRESH;
   });
   private readonly onRecent = (items: Product[]): void => { this.recent = items; };
+  private historySession: SessionSnapshot = appContainer.session.current();
+  private historyRevision: number = 0;
 
   aboutToAppear(): void {
     this.loadCategories();
-    if (!this.searchMode) {
+    if (this.searchMode) {
+      this.updateSearchHistory(() => catalogSearchHistory.current());
+    } else {
       catalogRecentViews.subscribe(this.onRecent);
     }
     this.applyQuery(false);
   }
 
   aboutToDisappear(): void {
+    this.historyRevision++;
     this.model.cancel();
     if (!this.searchMode) {
       catalogRecentViews.unsubscribe(this.onRecent);
@@ -91,7 +98,32 @@ struct CatalogBrowse {
     }
     this.searchError = '';
     this.keyword = text;
+    this.draft = text;
+    this.updateSearchHistory(() => catalogSearchHistory.record(text));
     this.applyQuery();
+  }
+
+  private editSearch(value: string): void {
+    this.draft = value;
+    this.searchError = '';
+    if (!value.trim() && this.keyword) {
+      this.keyword = '';
+      this.updateSearchHistory(() => catalogSearchHistory.current());
+      this.model.reset();
+    }
+  }
+
+  private async updateSearchHistory(read: () => Promise<string[]>): Promise<void> {
+    if (!appContainer.session.isCurrent(this.historySession)) {
+      this.searchHistory = [];
+      this.historySession = appContainer.session.current();
+    }
+    const session = this.historySession;
+    const revision = ++this.historyRevision;
+    const history = await read();
+    if (revision === this.historyRevision && appContainer.session.isCurrent(session)) {
+      this.searchHistory = history;
+    }
   }
 
   private selectCategory(id: string): void {
@@ -177,7 +209,7 @@ struct CatalogBrowse {
             .maxLength(103)
             .backgroundColor(Theme.CONTENT)
             .enterKeyType(EnterKeyType.Search)
-            .onChange((value: string) => { this.draft = value; this.searchError = ''; })
+            .onChange((value: string) => { this.editSearch(value); })
             .onSubmit(() => { this.submitSearch(); })
           Button('搜索')
             .height(Theme.BUTTON_HEIGHT)
@@ -314,6 +346,47 @@ struct CatalogBrowse {
   }
 
   @Builder
+  searchHistoryView() {
+    Column({ space: 8 }) {
+      Row() {
+        Text('搜索历史').fontSize(17).fontWeight(FontWeight.Medium).fontColor(Theme.PRIMARY)
+        Blank()
+        this.filterAction('清空搜索历史', () => {
+          this.searchHistory = [];
+          this.updateSearchHistory(() => catalogSearchHistory.clear());
+        })
+      }
+      .width('100%')
+      Scroll() {
+        Row({ space: 8 }) {
+          ForEach(this.searchHistory, (term: string) => {
+            Button({ type: ButtonType.Normal }) {
+              Text(term)
+                .fontSize(14)
+                .fontColor(Theme.PRIMARY)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            .height(36)
+            .constraintSize({ maxWidth: 192 })
+            .padding({ left: 12, right: 12 })
+            .borderRadius(Theme.BUTTON_RADIUS)
+            .backgroundColor(Theme.CONTENT)
+            .onClick(() => {
+              this.draft = term;
+              this.submitSearch();
+            })
+          }, (term: string): string => term)
+        }
+      }
+      .width('100%')
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+    }
+    .width('100%')
+  }
+
+  @Builder
   listStatus() {
     Column({ space: 8 }) {
       if (this.result.loading === CatalogLoad.INITIAL || this.result.loading === CatalogLoad.MORE) {
@@ -324,7 +397,9 @@ struct CatalogBrowse {
         Text(this.result.error).fontSize(14).fontColor(Theme.SECONDARY)
         this.filterAction('重试', () => { this.model.retry(); })
       } else if (this.searchMode && !this.keyword) {
-        Text('输入关键词查找商品').fontSize(14).fontColor(Theme.SECONDARY)
+        if (!this.searchHistory.length || this.draft.trim()) {
+          Text('输入关键词查找商品').fontSize(14).fontColor(Theme.SECONDARY)
+        }
       } else if (this.result.loading === CatalogLoad.IDLE && !this.result.items.length) {
         Text(this.searchMode ? '未找到符合条件的商品' : '当前没有符合条件的商品')
           .fontSize(14).fontColor(Theme.SECONDARY)
@@ -358,12 +433,17 @@ struct CatalogBrowse {
                 .fontSize(16).fontWeight(FontWeight.Medium).fontColor(Theme.PRIMARY)
             }
           }
+          if (this.searchMode && !this.draft.trim() && this.searchHistory.length > 0) {
+            ListItem() {
+              this.searchHistoryView()
+            }
+          }
           LazyForEach(this.rows, (row: CatalogRow) => {
             ListItem() {
               Row({ space: 12 }) {
-                Column() { CatalogProductCard({ product: row.left }) }.layoutWeight(1)
+                Column() { CatalogProductCard({ product: row.left, keyword: this.keyword }) }.layoutWeight(1)
                 if (row.right) {
-                  Column() { CatalogProductCard({ product: row.right }) }.layoutWeight(1)
+                  Column() { CatalogProductCard({ product: row.right, keyword: this.keyword }) }.layoutWeight(1)
                 } else {
                   Blank().layoutWeight(1)
                 }
@@ -396,8 +476,12 @@ struct CatalogBrowse {
     .height('100%')
     .backgroundColor(Theme.PAGE)
     .onVisibleAreaChange([0, 0.5], (visible: boolean) => {
-      if (!this.searchMode && visible) {
-        this.recent = catalogRecentViews.current();
+      if (visible) {
+        if (this.searchMode) {
+          this.updateSearchHistory(() => catalogSearchHistory.current());
+        } else {
+          catalogRecentViews.refresh();
+        }
       }
     })
   }
