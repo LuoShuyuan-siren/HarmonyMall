@@ -1,0 +1,282 @@
+{
+  "categories": [
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000001",
+      "name": "日常家居",
+      "sortOrder": 0
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000002",
+      "name": "随身出行",
+      "sortOrder": 1
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000003",
+      "name": "办公文具",
+      "sortOrder": 2
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000004",
+      "name": "生活小物",
+      "sortOrder": 3
+    }
+  ],
+  "products": [
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000101",
+      "specifications": {
+        "material": "釉面陶瓷",
+        "size": "口径 8.5 × 高 9 cm",
+        "detail": "容量 320 mL"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000001",
+      "name": "釉色陶瓷杯",
+      "description": "米色釉面与圆润杯柄，适合每天早上的咖啡、茶或温水。",
+      "priceCents": 4900,
+      "imageKey": "ceramic_mug",
+      "isActive": true,
+      "sortOrder": 0,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000102",
+      "specifications": {
+        "material": "洞石底座、织物灯罩",
+        "size": "直径 20 × 高 31 cm",
+        "detail": "E14 灯座"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000001",
+      "name": "洞石小台灯",
+      "description": "织物灯罩搭配洞石底座。适合放在床边、书架或角柜。",
+      "priceCents": 26900,
+      "imageKey": "stone_lamp",
+      "isActive": true,
+      "sortOrder": 4,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000103",
+      "specifications": {
+        "material": "亚麻面料、聚酯纤维填芯",
+        "size": "45 × 45 cm",
+        "detail": "拉链式可拆洗外套"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000001",
+      "name": "亚麻靠垫",
+      "description": "天然亚麻纹理，柔和的浅米色。适合搭配沙发或阅读椅。",
+      "priceCents": 9900,
+      "imageKey": "linen_cushion",
+      "isActive": true,
+      "sortOrder": 8,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000104",
+      "specifications": {
+        "material": "纯棉毛圈",
+        "size": "34 × 75 cm",
+        "detail": "浅鼠尾草绿色"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000001",
+      "name": "鼠尾草绿棉巾",
+      "description": "低饱和的鼠尾草绿，柔软的毛圈织法。适合日常洗漱使用。",
+      "priceCents": 3900,
+      "imageKey": "cotton_towel",
+      "isActive": true,
+      "sortOrder": 12,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000105",
+      "specifications": {
+        "material": "不锈钢内胆、硅胶密封圈",
+        "size": "直径 7 × 高 23 cm",
+        "detail": "容量 500 mL"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000002",
+      "name": "炭灰随行保温杯",
+      "description": "简洁的炭灰外观，瓶盖配有提环，方便通勤随手带走。",
+      "priceCents": 12900,
+      "imageKey": "travel_bottle",
+      "isActive": true,
+      "sortOrder": 1,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000106",
+      "specifications": {
+        "material": "棉帆布",
+        "size": "36 × 39 × 10 cm",
+        "detail": "内设小口袋"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000002",
+      "name": "原色帆布托特包",
+      "description": "原色帆布与宽提手，装得下日常通勤随身物品。",
+      "priceCents": 7900,
+      "imageKey": "canvas_tote",
+      "isActive": true,
+      "sortOrder": 5,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000107",
+      "specifications": {
+        "material": "聚酯毛毡",
+        "size": "18 × 12 × 4 cm",
+        "detail": "拉链开合"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000002",
+      "name": "灰毡拉链收纳包",
+      "description": "柔软毛毡外层，拉链开合。适合装充电线、耳机和手边小物。",
+      "priceCents": 5900,
+      "imageKey": "felt_pouch",
+      "isActive": true,
+      "sortOrder": 9,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000108",
+      "specifications": {
+        "material": "聚酯纤维伞布、铝合金伞骨",
+        "size": "收起长 24 cm，撑开直径 94 cm",
+        "detail": "三折手动开合"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000002",
+      "name": "轻便折叠伞",
+      "description": "收纳后体积小，带有手腕挂绳。朴素的黑色适合日常出行。",
+      "priceCents": 8900,
+      "imageKey": "folding_umbrella",
+      "isActive": true,
+      "sortOrder": 13,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000109",
+      "specifications": {
+        "material": "布面硬壳、书写纸",
+        "size": "A5（14.8 × 21 cm）",
+        "detail": "横线内页 96 张"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000003",
+      "name": "米色布面笔记本",
+      "description": "无标识的布面封皮，适合记录课堂笔记、待办事项和灵感。",
+      "priceCents": 5200,
+      "imageKey": "linen_notebook",
+      "isActive": true,
+      "sortOrder": 2,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000110",
+      "specifications": {
+        "material": "铝合金笔杆、不锈钢笔尖",
+        "size": "长 13.8 cm",
+        "detail": "F 尖，可换墨囊"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000003",
+      "name": "哑黑钢笔",
+      "description": "简洁直身、哑黑表面与金属笔夹，适合日常书写。",
+      "priceCents": 10900,
+      "imageKey": "fountain_pen",
+      "isActive": true,
+      "sortOrder": 6,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000111",
+      "specifications": {
+        "material": "原木",
+        "size": "22 × 12 × 2.5 cm",
+        "detail": "三格收纳"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000003",
+      "name": "分格桌面收纳盘",
+      "description": "三格设计方便分开放置卡片、钥匙和回形针，减少桌面杂乱。",
+      "priceCents": 6900,
+      "imageKey": "desk_organizer",
+      "isActive": true,
+      "sortOrder": 10,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000112",
+      "specifications": {
+        "material": "胡桃木",
+        "size": "8 × 8 × 9 cm",
+        "detail": "竖放与横放可用"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000003",
+      "name": "胡桃木手机支架",
+      "description": "稳定的斜面木质支架，适合腾出双手查看消息或视频。",
+      "priceCents": 8900,
+      "imageKey": "walnut_stand",
+      "isActive": true,
+      "sortOrder": 14,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000113",
+      "specifications": {
+        "material": "植物蜡、琥珀色玻璃杯",
+        "size": "直径 7 × 高 8 cm",
+        "detail": "净含量 150 g"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000004",
+      "name": "琥珀香氛蜡烛",
+      "description": "琥珀玻璃杯搭配柔和色泽，可放在玄关或床边作为陈设。",
+      "priceCents": 7600,
+      "imageKey": "amber_candle",
+      "isActive": true,
+      "sortOrder": 3,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000114",
+      "specifications": {
+        "material": "橡木",
+        "size": "29 × 13 × 2 cm",
+        "detail": "圆角长方形"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000004",
+      "name": "浅橡木托盘",
+      "description": "圆角与浅木纹搭配，方便集中收纳钥匙、首饰或杯具。",
+      "priceCents": 9800,
+      "imageKey": "oak_tray",
+      "isActive": true,
+      "sortOrder": 7,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000115",
+      "specifications": {
+        "material": "哑光釉面陶瓷",
+        "size": "最宽 10 × 高 16 cm",
+        "detail": "瓶口直径 4 cm"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000004",
+      "name": "象牙白陶瓷花瓶",
+      "description": "圆润轮廓与有颗粒感的哑光釉面，单独陈设也耐看。",
+      "priceCents": 11900,
+      "imageKey": "ceramic_vase",
+      "isActive": true,
+      "sortOrder": 11,
+      "updatedAt": 1796169600000
+    },
+    {
+      "id": "fc76fd19-8e4a-4f5d-913d-000000000116",
+      "specifications": {
+        "material": "聚酯纤维面料、柔软海绵",
+        "size": "20 × 9 cm",
+        "detail": "松紧带可调节"
+      },
+      "categoryId": "fc76fd19-8e4a-4f5d-913d-000000000004",
+      "name": "深蓝遮光眼罩",
+      "description": "深蓝织物与柔软填充，适用于午休和旅行。",
+      "priceCents": 4500,
+      "imageKey": "sleep_mask",
+      "isActive": true,
+      "sortOrder": 15,
+      "updatedAt": 1796169600000
+    }
+  ]
+}
