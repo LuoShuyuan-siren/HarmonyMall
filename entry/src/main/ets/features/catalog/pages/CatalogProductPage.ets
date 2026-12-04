@@ -1,3 +1,5 @@
+import { CatalogGallery } from '../components/CatalogGallery';
+import { getCatalogImageKeys } from '../services/CatalogSpecifications';
 import { Theme } from '../../../common/theme/Theme';
 import { lineTotal } from '../../../common/utils/DomainRules';
 import { appContainer } from '../../../infrastructure/AppContainer';
@@ -408,7 +410,7 @@ export struct CatalogProductPage {
     Column() {
       Scroll() {
         Column({ space: 16 }) {
-          CatalogImage({ imageKey: item.imageKey, label: item.name })
+          CatalogGallery({ imageKeys: getCatalogImageKeys(item), label: item.name })
           Row({ space: 12 }) {
             Text(item.name).fontSize(26).fontWeight(FontWeight.Bold).fontColor(Theme.PRIMARY).layoutWeight(1)
             if (appContainer.favorites) {

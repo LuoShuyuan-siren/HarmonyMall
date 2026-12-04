@@ -36,7 +36,12 @@
       "imageKey": "ceramic_mug",
       "isActive": true,
       "sortOrder": 0,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "ceramic_mug",
+        "ceramic_mug_view2",
+        "ceramic_mug_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000102",
@@ -52,7 +57,12 @@
       "imageKey": "stone_lamp",
       "isActive": true,
       "sortOrder": 4,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "stone_lamp",
+        "stone_lamp_view2",
+        "stone_lamp_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000103",
@@ -68,7 +78,12 @@
       "imageKey": "linen_cushion",
       "isActive": true,
       "sortOrder": 8,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "linen_cushion",
+        "linen_cushion_view2",
+        "linen_cushion_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000104",
@@ -84,7 +99,12 @@
       "imageKey": "cotton_towel",
       "isActive": true,
       "sortOrder": 12,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "cotton_towel",
+        "cotton_towel_view2",
+        "cotton_towel_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000105",
@@ -100,7 +120,12 @@
       "imageKey": "travel_bottle",
       "isActive": true,
       "sortOrder": 1,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "travel_bottle",
+        "travel_bottle_view2",
+        "travel_bottle_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000106",
@@ -116,7 +141,12 @@
       "imageKey": "canvas_tote",
       "isActive": true,
       "sortOrder": 5,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "canvas_tote",
+        "canvas_tote_view2",
+        "canvas_tote_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000107",
@@ -132,7 +162,12 @@
       "imageKey": "felt_pouch",
       "isActive": true,
       "sortOrder": 9,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "felt_pouch",
+        "felt_pouch_view2",
+        "felt_pouch_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000108",
@@ -148,7 +183,12 @@
       "imageKey": "folding_umbrella",
       "isActive": true,
       "sortOrder": 13,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "folding_umbrella",
+        "folding_umbrella_view2",
+        "folding_umbrella_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000109",
@@ -164,7 +204,12 @@
       "imageKey": "linen_notebook",
       "isActive": true,
       "sortOrder": 2,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "linen_notebook",
+        "linen_notebook_view2",
+        "linen_notebook_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000110",
@@ -180,7 +225,12 @@
       "imageKey": "fountain_pen",
       "isActive": true,
       "sortOrder": 6,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "fountain_pen",
+        "fountain_pen_view2",
+        "fountain_pen_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000111",
@@ -196,7 +246,12 @@
       "imageKey": "desk_organizer",
       "isActive": true,
       "sortOrder": 10,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "desk_organizer",
+        "desk_organizer_view2",
+        "desk_organizer_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000112",
@@ -212,7 +267,12 @@
       "imageKey": "walnut_stand",
       "isActive": true,
       "sortOrder": 14,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "walnut_stand",
+        "walnut_stand_view2",
+        "walnut_stand_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000113",
@@ -228,7 +288,12 @@
       "imageKey": "amber_candle",
       "isActive": true,
       "sortOrder": 3,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "amber_candle",
+        "amber_candle_view2",
+        "amber_candle_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000114",
@@ -244,7 +309,12 @@
       "imageKey": "oak_tray",
       "isActive": true,
       "sortOrder": 7,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "oak_tray",
+        "oak_tray_view2",
+        "oak_tray_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000115",
@@ -260,7 +330,12 @@
       "imageKey": "ceramic_vase",
       "isActive": true,
       "sortOrder": 11,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "ceramic_vase",
+        "ceramic_vase_view2",
+        "ceramic_vase_view3"
+      ]
     },
     {
       "id": "fc76fd19-8e4a-4f5d-913d-000000000116",
@@ -276,7 +351,12 @@
       "imageKey": "sleep_mask",
       "isActive": true,
       "sortOrder": 15,
-      "updatedAt": 1796169600000
+      "updatedAt": 1796169600000,
+      "imageKeys": [
+        "sleep_mask",
+        "sleep_mask_view2",
+        "sleep_mask_view3"
+      ]
     }
   ]
 }

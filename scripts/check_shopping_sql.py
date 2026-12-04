@@ -1,3 +1,4 @@
+import json
 import re
 import sqlite3
 import sys
@@ -10,7 +11,7 @@ REPOSITORY = (ROOT / 'entry/src/main/ets/features/shopping/repositories/Shopping
 
 
 def schema_statements():
-    return re.findall(r'"(CREATE (?:TABLE|INDEX|UNIQUE INDEX) [^"]+)"', SCHEMA)
+    return json.loads(SCHEMA.split('= ',2)[2].split('];',1)[0]+']')
 
 
 def repository_sql():
@@ -122,7 +123,7 @@ def main():
     except sqlite3.IntegrityError:
         pass
 
-    stats = require('SELECT COUNT(*), COALESCE(SUM(total_cents), 0)')
+    stats = require('SELECT COUNT(*), COALESCE(SUM(')
     count, total = connection.execute(stats, ['u1', 'PAID', march_start, march_end]).fetchone()
     if count != 1 or total != 3000:
         raise SystemExit('March spend query mismatch: %s %s' % (count, total))

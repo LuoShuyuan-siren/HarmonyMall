@@ -195,3 +195,5 @@ export interface SessionSnapshot {
 export interface CartCheckoutSource { kind: 'CART'; cartItemIds: string[]; }
 export interface DirectCheckoutSource { kind: 'DIRECT'; productId: string; quantity: number; }
 export type CheckoutSource = CartCheckoutSource | DirectCheckoutSource;
+
+export interface PaymentOptions { method: string; couponId?: string; }

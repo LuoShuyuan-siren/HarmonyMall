@@ -1,3 +1,4 @@
+import { appContainer } from '../../../infrastructure/AppContainer';
 import { Theme } from '../../../common/theme/Theme';
 import { CartLine, Order } from '../../../models/Models';
 import { openRoute, RouteName } from '../../../navigation/Routes';
@@ -7,6 +8,10 @@ import { CartController, CartScreenModel } from '../viewmodels/ShoppingControlle
 
 @Component
 export struct CartPage {
+  @Prop @Watch('reload') shown: number = 0;
+  private mounted: boolean = false;
+  private revision: number = 0;
+  private sessionChanged: () => void = () => { this.clear(); this.reload(); };
   @State phase: string = 'loading';
   @State message: string = '';
   @State lines: CartLine[] = [];
@@ -19,7 +24,20 @@ export struct CartPage {
   private controller: CartController = new CartController();
 
   aboutToAppear(): void {
+    this.mounted = true;
+    appContainer.session.subscribe(this.sessionChanged);
     this.reload();
+  }
+
+  aboutToDisappear(): void {
+    this.mounted = false;
+    this.revision++;
+    appContainer.session.unsubscribe(this.sessionChanged);
+  }
+
+  private clear(): void {
+    this.lines = []; this.pending = []; this.totalCents = 0; this.totalQuantity = 0;
+    this.allSelected = false; this.budgetNote = ''; this.message = ''; this.phase = 'loading';
   }
 
   build() {
@@ -206,10 +224,23 @@ export struct CartPage {
   }
 
   private async reload(): Promise<void> {
+    if (!this.mounted) { return; }
+    const request = ++this.revision;
+    const snapshot = appContainer.session.current();
     this.busy = true;
-    const model = await this.controller.load();
-    this.apply(model);
-    this.busy = false;
+    try {
+      const model = await this.controller.load();
+      if (this.mounted && request === this.revision && appContainer.session.isCurrent(snapshot)) {
+        this.apply(model);
+      }
+    } catch (error) {
+      if (this.mounted && request === this.revision && appContainer.session.isCurrent(snapshot)) {
+        this.phase = 'error';
+        this.message = '购物车加载失败，请重试。';
+      }
+    } finally {
+      if (request === this.revision) { this.busy = false; }
+    }
   }
 
   private apply(model: CartScreenModel): void {
@@ -234,7 +265,10 @@ export struct CartPage {
     }
     this.busy = true;
     const ids: string[] = [itemId];
+    const snapshot = appContainer.session.current();
+    const revision = this.revision;
     const model = await this.controller.setSelected(ids, selected);
+    if (!this.mounted || revision !== this.revision || !appContainer.session.isCurrent(snapshot)) { return; }
     this.apply(model);
     this.busy = false;
   }
@@ -251,7 +285,10 @@ export struct CartPage {
       return;
     }
     this.busy = true;
+    const snapshot = appContainer.session.current();
+    const revision = this.revision;
     const model = await this.controller.setSelected(ids, selected);
+    if (!this.mounted || revision !== this.revision || !appContainer.session.isCurrent(snapshot)) { return; }
     this.apply(model);
     this.busy = false;
   }
@@ -277,7 +314,10 @@ export struct CartPage {
       return;
     }
     this.busy = true;
+    const snapshot = appContainer.session.current();
+    const revision = this.revision;
     const model = await this.controller.setQuantity(itemId, quantity);
+    if (!this.mounted || revision !== this.revision || !appContainer.session.isCurrent(snapshot)) { return; }
     this.apply(model);
     this.busy = false;
   }
@@ -303,6 +343,8 @@ export struct CartPage {
     }
     this.busy = true;
     const ids: string[] = [itemId];
+    const snapshot = appContainer.session.current();
+    const revision = this.revision;
     const model = await this.controller.remove(ids);
     this.apply(model);
     if (model.phase === 'ready' && model.message.length === 0) {

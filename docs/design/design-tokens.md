@@ -19,3 +19,9 @@ Phase 0 文档基线，不是已实现的代码资源。
 | 正文字体 | 鸿蒙系统默认字体优先 |
 
 20vp 为页面边距专用值。字号、行高、状态色和按压表现待组长确认，业务模块不得自行定义冲突值。
+
+## 字体基线更新（2026-12-04）
+
+组长指定全局采用得意黑 Smiley Sans v2.0.1，取代此前系统默认字体优先的约定。语义令牌为 Theme.FONT_FAMILY = SmileySans，字体通过根页面注册并由 ApplicationContext.setFont 全局应用，页面不各自硬编码字体名称。
+
+本地资源：entry/src/main/resources/rawfile/fonts/SmileySans-Oblique.ttf，保持官方原版。许可保存在同目录 OFL.txt；源地址 https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1 。该款本身为斜体设计，不额外合成斜体。缺字依赖系统回退；不改变原字号、布局及间距令牌。

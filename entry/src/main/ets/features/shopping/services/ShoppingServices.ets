@@ -1,3 +1,5 @@
+import { SessionContext } from '../../../infrastructure/SessionContext';
+import { PaymentOptions } from '../../../models/Models';
 import { relationalStore } from '@kit.ArkData';
 import { appContainer } from '../../../infrastructure/AppContainer';
 import { Address, CartView, CheckoutQuote, CheckoutSource, MonthlyStats, Order, OrderDetail, OrderQuery,
@@ -72,7 +74,7 @@ export class CheckoutServiceImpl implements CheckoutService {
 
   quote(source: CheckoutSource, addressId: string): Promise<Result<CheckoutQuote>> {
     const now = Date.now();
-    return this.repository.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<CheckoutQuote>> => {
+    return this.repository.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<CheckoutQuote>> => {
       const prepared = await this.repository.prepareQuote(store, userId, generation, source, addressId, now);
       if (prepared.ok === false) {
         return failure<CheckoutQuote>(prepared.code, prepared.message, prepared.retryable);
@@ -88,7 +90,7 @@ export class CheckoutServiceImpl implements CheckoutService {
       return failure<OrderDetail>(ErrorCode.VALIDATION_ERROR, '订单请求无效，请重新确认', false);
     }
     const now = Date.now();
-    const created = await this.repository.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<OrderDetail>> => {
+    const created = await this.repository.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<OrderDetail>> => {
       const existing = await this.repository.findOrderByRequest(store, userId, clientRequestId);
       if (existing !== undefined) {
         return this.repository.readOrderDetail(store, userId, existing.id);
@@ -125,7 +127,9 @@ export class CheckoutServiceImpl implements CheckoutService {
 
 export class OrderServiceImpl implements OrderService {
   private repository: ShoppingRepository;
-  constructor(repository: ShoppingRepository) {
+  private session: SessionContext;
+  constructor(repository: ShoppingRepository, session: SessionContext = appContainer.session) {
+    this.session = session;
     this.repository = repository;
   }
 
@@ -137,21 +141,21 @@ export class OrderServiceImpl implements OrderService {
     if (id.length === 0) {
       return Promise.resolve(failure<OrderDetail>(ErrorCode.VALIDATION_ERROR, '没有找到订单', false));
     }
-    return this.repository.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<OrderDetail>> => {
-      if (!appContainer.session.isCurrent({ userId: userId, generation: generation })) {
+    return this.repository.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<OrderDetail>> => {
+      if (!this.session.isCurrent({ userId: userId, generation: generation })) {
         return failure<OrderDetail>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
       return this.repository.readOrderDetail(store, userId, id);
     });
   }
 
-  simulatePay(id: string): Promise<Result<OrderDetail>> {
+  simulatePay(id: string, options?: PaymentOptions): Promise<Result<OrderDetail>> {
     if (id.length === 0) {
       return Promise.resolve(failure<OrderDetail>(ErrorCode.VALIDATION_ERROR, '没有找到订单', false));
     }
     const now = Date.now();
-    return this.repository.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<OrderDetail>> => {
-      if (!appContainer.session.isCurrent({ userId: userId, generation: generation })) {
+    return this.repository.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<OrderDetail>> => {
+      if (!this.session.isCurrent({ userId: userId, generation: generation })) {
         return failure<OrderDetail>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
       const order = await this.repository.findOrder(store, userId, id);
@@ -168,6 +172,25 @@ export class OrderServiceImpl implements OrderService {
         failNextPayment = false;
         return failure<OrderDetail>(ErrorCode.SIMULATED_PAYMENT_FAILED, '模拟支付未完成，订单仍待支付，可以重试', true);
       }
+      const method = options?.method ?? 'WECHAT';
+      if (['WECHAT','ALIPAY','DOUYIN'].indexOf(method) < 0) { return failure<OrderDetail>(ErrorCode.VALIDATION_ERROR, 'Invalid payment method', false); }
+      let discount = 0;
+      const couponId = options?.couponId;
+      if (couponId) {
+        const rows = await store.querySql('SELECT amount_cents FROM coupons WHERE id=? AND user_id=? AND NOT EXISTS(SELECT 1 FROM payments WHERE coupon_id=coupons.id)', [couponId,userId]);
+        try {
+          if (!rows.goToFirstRow()) { return failure<OrderDetail>(ErrorCode.VALIDATION_ERROR, '优惠券不可用', false); }
+          discount = Math.min(order.totalCents, rows.getLong(0));
+        } finally { rows.close(); }
+      }
+      const detail = await this.repository.readOrderDetail(store,userId,id);
+      if (detail.ok === false) { return detail; }
+      await store.execute('INSERT INTO payments VALUES(?,?,?,?,?,?,?)', [id,userId,couponId ?? null,method,discount,order.totalCents-discount,now]);
+      let remaining = discount;
+      for (const item of detail.value.items) {
+        const deduction = Math.min(item.lineTotalCents,remaining); remaining -= deduction;
+        await store.execute('INSERT INTO payment_items VALUES(?,?)', [item.id,item.lineTotalCents-deduction]);
+      }
       return this.repository.markPaid(store, userId, id, now);
     });
   }
@@ -177,8 +200,8 @@ export class OrderServiceImpl implements OrderService {
       return Promise.resolve(failure<OrderDetail>(ErrorCode.VALIDATION_ERROR, '没有找到订单', false));
     }
     const now = Date.now();
-    return this.repository.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<OrderDetail>> => {
-      if (!appContainer.session.isCurrent({ userId: userId, generation: generation })) {
+    return this.repository.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<OrderDetail>> => {
+      if (!this.session.isCurrent({ userId: userId, generation: generation })) {
         return failure<OrderDetail>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
       const order = await this.repository.findOrder(store, userId, id);

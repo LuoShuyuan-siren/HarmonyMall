@@ -79,7 +79,7 @@ export class ShoppingRepository {
     this.session = session;
   }
 
-  async withSession<T>(work: (userId: string, generation: number, store: relationalStore.RdbStore) => Promise<Result<T>>): Promise<Result<T>> {
+  async withSession<T>(work: (userId: string, generation: number, store: relationalStore.Transaction) => Promise<Result<T>>): Promise<Result<T>> {
     const before = this.session.current();
     if (before.userId === undefined || before.userId.length === 0) {
       return failure<T>(ErrorCode.UNAUTHENTICATED, '请先登录后再继续', false);
@@ -87,21 +87,21 @@ export class ShoppingRepository {
     const userId = before.userId;
     const generation = before.generation;
     try {
-      const result = await this.database.run(async (store: relationalStore.RdbStore): Promise<Result<T>> => {
+      const result = await this.database.run(async (database: relationalStore.RdbStore): Promise<Result<T>> => {
         if (!this.stillCurrent(userId, generation)) {
           return failure<T>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
         }
-        store.beginTransaction();
+        const store = await database.createTransaction();
         try {
           const value = await work(userId, generation, store);
           if (value.ok) {
-            store.commit();
+            await store.commit();
           } else {
-            store.rollBack();
+            await store.rollback();
           }
           return value;
         } catch (inner) {
-          store.rollBack();
+          await store.rollback();
           throw new Error('Database operation failed');
         }
       });
@@ -115,7 +115,7 @@ export class ShoppingRepository {
   }
 
   getCart(): Promise<Result<CartView>> {
-    return this.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<CartView>> => {
+    return this.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<CartView>> => {
       if (!this.stillCurrent(userId, generation)) {
         return failure<CartView>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
@@ -127,7 +127,7 @@ export class ShoppingRepository {
     if (productId.length === 0 || !validQuantity(quantity)) {
       return Promise.resolve(failure<CartView>(ErrorCode.VALIDATION_ERROR, '请选择商品，数量需在 1 到 99 之间', false));
     }
-    return this.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<CartView>> => {
+    return this.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<CartView>> => {
       if (!this.stillCurrent(userId, generation)) {
         return failure<CartView>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
@@ -142,14 +142,14 @@ export class ShoppingRepository {
       const now = Date.now();
       if (existing === undefined) {
         const args: Array<relationalStore.ValueType> = [util.generateRandomUUID(), userId, productId, quantity, 1, now, now];
-        await store.executeSql('INSERT INTO cart_items (id, user_id, product_id, quantity, selected, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', args);
+        await store.execute('INSERT INTO cart_items (id, user_id, product_id, quantity, selected, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', args);
       } else {
         const next = existing.quantity + quantity;
         if (!validQuantity(next)) {
           return failure<CartView>(ErrorCode.VALIDATION_ERROR, '购物车中该商品数量不能超过 99', false);
         }
         const args: Array<relationalStore.ValueType> = [next, now, existing.id, userId];
-        await store.executeSql('UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ? AND user_id = ?', args);
+        await store.execute('UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ? AND user_id = ?', args);
         if (await this.changes(store) !== 1) {
           return failure<CartView>(ErrorCode.STORAGE_ERROR, '本地数据暂时不可用，请重试', true);
         }
@@ -162,7 +162,7 @@ export class ShoppingRepository {
     if (itemId.length === 0 || !validQuantity(quantity)) {
       return Promise.resolve(failure<CartView>(ErrorCode.VALIDATION_ERROR, '数量需在 1 到 99 之间', false));
     }
-    return this.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<CartView>> => {
+    return this.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<CartView>> => {
       if (!this.stillCurrent(userId, generation)) {
         return failure<CartView>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
@@ -171,7 +171,7 @@ export class ShoppingRepository {
         return failure<CartView>(ErrorCode.NOT_FOUND, '没有找到对应的购物车商品', false);
       }
       const args: Array<relationalStore.ValueType> = [quantity, Date.now(), itemId, userId];
-      await store.executeSql('UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ? AND user_id = ?', args);
+      await store.execute('UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ? AND user_id = ?', args);
       if (await this.changes(store) !== 1) {
         return failure<CartView>(ErrorCode.STORAGE_ERROR, '本地数据暂时不可用，请重试', true);
       }
@@ -183,7 +183,7 @@ export class ShoppingRepository {
     if (itemIds.length === 0 || hasDuplicate(itemIds)) {
       return Promise.resolve(failure<CartView>(ErrorCode.VALIDATION_ERROR, '请选择要更新的购物车商品', false));
     }
-    return this.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<CartView>> => {
+    return this.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<CartView>> => {
       if (!this.stillCurrent(userId, generation)) {
         return failure<CartView>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
@@ -197,7 +197,7 @@ export class ShoppingRepository {
       const now = Date.now();
       for (let index = 0; index < itemIds.length; index++) {
         const args: Array<relationalStore.ValueType> = [selectedValue, now, itemIds[index], userId];
-        await store.executeSql('UPDATE cart_items SET selected = ?, updated_at = ? WHERE id = ? AND user_id = ?', args);
+        await store.execute('UPDATE cart_items SET selected = ?, updated_at = ? WHERE id = ? AND user_id = ?', args);
         if (await this.changes(store) !== 1) {
           return failure<CartView>(ErrorCode.STORAGE_ERROR, '本地数据暂时不可用，请重试', true);
         }
@@ -210,7 +210,7 @@ export class ShoppingRepository {
     if (itemIds.length === 0 || hasDuplicate(itemIds)) {
       return Promise.resolve(failure<CartView>(ErrorCode.VALIDATION_ERROR, '请选择要删除的购物车商品', false));
     }
-    return this.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<CartView>> => {
+    return this.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<CartView>> => {
       if (!this.stillCurrent(userId, generation)) {
         return failure<CartView>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
@@ -222,7 +222,7 @@ export class ShoppingRepository {
       }
       for (let index = 0; index < itemIds.length; index++) {
         const args: Array<relationalStore.ValueType> = [itemIds[index], userId];
-        await store.executeSql('DELETE FROM cart_items WHERE id = ? AND user_id = ?', args);
+        await store.execute('DELETE FROM cart_items WHERE id = ? AND user_id = ?', args);
         if (await this.changes(store) !== 1) {
           return failure<CartView>(ErrorCode.STORAGE_ERROR, '本地数据暂时不可用，请重试', true);
         }
@@ -232,7 +232,7 @@ export class ShoppingRepository {
   }
 
   listAddresses(): Promise<Result<Address[]>> {
-    return this.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<Address[]>> => {
+    return this.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<Address[]>> => {
       if (!this.stillCurrent(userId, generation)) {
         return failure<Address[]>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
@@ -240,40 +240,40 @@ export class ShoppingRepository {
     });
   }
 
-  prepareQuote(store: relationalStore.RdbStore, userId: string, generation: number, source: CheckoutSource,
+  prepareQuote(store: relationalStore.Transaction, userId: string, generation: number, source: CheckoutSource,
     addressId: string, now: number): Promise<Result<StoredQuote>> {
     return this.prepareQuoteInner(store, userId, generation, source, addressId, now);
   }
 
-  async findOrderByRequest(store: relationalStore.RdbStore, userId: string, requestId: string): Promise<Order | undefined> {
+  async findOrderByRequest(store: relationalStore.Transaction, userId: string, requestId: string): Promise<Order | undefined> {
     const sql = 'SELECT id, user_id, status, total_cents, recipient_snapshot, phone_snapshot, region_snapshot, detail_snapshot, client_request_id, created_at, paid_at, cancelled_at FROM orders WHERE user_id = ? AND client_request_id = ?';
     const args: Array<relationalStore.ValueType> = [userId, requestId];
     return this.readSingleOrder(store, sql, args);
   }
 
-  readOrderDetail(store: relationalStore.RdbStore, userId: string, orderId: string): Promise<Result<OrderDetail>> {
+  readOrderDetail(store: relationalStore.Transaction, userId: string, orderId: string): Promise<Result<OrderDetail>> {
     return this.readOrderDetailInner(store, userId, orderId);
   }
 
-  async markPaid(store: relationalStore.RdbStore, userId: string, orderId: string, paidAt: number): Promise<Result<OrderDetail>> {
+  async markPaid(store: relationalStore.Transaction, userId: string, orderId: string, paidAt: number): Promise<Result<OrderDetail>> {
     const args: Array<relationalStore.ValueType> = [OrderStatus.PAID, paidAt, orderId, userId, OrderStatus.PENDING_PAYMENT];
-    await store.executeSql('UPDATE orders SET status = ?, paid_at = ? WHERE id = ? AND user_id = ? AND status = ?', args);
+    await store.execute('UPDATE orders SET status = ?, paid_at = ? WHERE id = ? AND user_id = ? AND status = ?', args);
     if (await this.changes(store) !== 1) {
       return failure<OrderDetail>(ErrorCode.INVALID_ORDER_STATE, '订单状态已变化，请刷新后重试', false);
     }
     return this.readOrderDetailInner(store, userId, orderId);
   }
 
-  async markCancelled(store: relationalStore.RdbStore, userId: string, orderId: string, cancelledAt: number): Promise<Result<OrderDetail>> {
+  async markCancelled(store: relationalStore.Transaction, userId: string, orderId: string, cancelledAt: number): Promise<Result<OrderDetail>> {
     const args: Array<relationalStore.ValueType> = [OrderStatus.CANCELLED, cancelledAt, orderId, userId, OrderStatus.PENDING_PAYMENT];
-    await store.executeSql('UPDATE orders SET status = ?, cancelled_at = ? WHERE id = ? AND user_id = ? AND status = ?', args);
+    await store.execute('UPDATE orders SET status = ?, cancelled_at = ? WHERE id = ? AND user_id = ? AND status = ?', args);
     if (await this.changes(store) !== 1) {
       return failure<OrderDetail>(ErrorCode.INVALID_ORDER_STATE, '订单状态已变化，请刷新后重试', false);
     }
     return this.readOrderDetailInner(store, userId, orderId);
   }
 
-  findOrder(store: relationalStore.RdbStore, userId: string, orderId: string): Promise<Order | undefined> {
+  findOrder(store: relationalStore.Transaction, userId: string, orderId: string): Promise<Order | undefined> {
     const sql = 'SELECT id, user_id, status, total_cents, recipient_snapshot, phone_snapshot, region_snapshot, detail_snapshot, client_request_id, created_at, paid_at, cancelled_at FROM orders WHERE id = ? AND user_id = ?';
     const args: Array<relationalStore.ValueType> = [orderId, userId];
     return this.readSingleOrder(store, sql, args);
@@ -283,7 +283,7 @@ export class ShoppingRepository {
     if (!validPage(query.page, query.pageSize)) {
       return Promise.resolve(failure<PageResult<Order>>(ErrorCode.VALIDATION_ERROR, '分页参数无效', false));
     }
-    return this.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<PageResult<Order>>> => {
+    return this.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<PageResult<Order>>> => {
       if (!this.stillCurrent(userId, generation)) {
         return failure<PageResult<Order>>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
@@ -320,11 +320,11 @@ export class ShoppingRepository {
     } catch (error) {
       return Promise.resolve(failure<MonthlyStats>(ErrorCode.VALIDATION_ERROR, '月份格式应为 YYYY-MM', false));
     }
-    return this.withSession(async (userId: string, generation: number, store: relationalStore.RdbStore): Promise<Result<MonthlyStats>> => {
+    return this.withSession(async (userId: string, generation: number, store: relationalStore.Transaction): Promise<Result<MonthlyStats>> => {
       if (!this.stillCurrent(userId, generation)) {
         return failure<MonthlyStats>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
-      const totalSql = 'SELECT COUNT(*), COALESCE(SUM(total_cents), 0) FROM orders WHERE user_id = ? AND status = ? AND paid_at >= ? AND paid_at < ?';
+      const totalSql = 'SELECT COUNT(*), COALESCE(SUM(COALESCE((SELECT paid_cents FROM payments WHERE order_id=orders.id),total_cents)), 0) FROM orders WHERE user_id = ? AND status = ? AND paid_at >= ? AND paid_at < ?';
       const totalArgs: Array<relationalStore.ValueType> = [userId, OrderStatus.PAID, range.start, range.end];
       const totalCursor = await store.querySql(totalSql, totalArgs);
       let paidOrderCount = 0;
@@ -338,7 +338,7 @@ export class ShoppingRepository {
       } finally {
         totalCursor.close();
       }
-      const categorySql = 'SELECT oi.category_id_snapshot, oi.category_name_snapshot, SUM(oi.line_total_cents) AS amount_cents FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.user_id = ? AND o.status = ? AND o.paid_at >= ? AND o.paid_at < ? GROUP BY oi.category_id_snapshot, oi.category_name_snapshot';
+      const categorySql = 'SELECT oi.category_id_snapshot, oi.category_name_snapshot, SUM(COALESCE((SELECT paid_cents FROM payment_items WHERE item_id=oi.id),oi.line_total_cents)) AS amount_cents FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.user_id = ? AND o.status = ? AND o.paid_at >= ? AND o.paid_at < ? GROUP BY oi.category_id_snapshot, oi.category_name_snapshot';
       const categoryCursor = await store.querySql(categorySql, totalArgs);
       const categories: CategorySpend[] = [];
       let categorySum = 0;
@@ -372,7 +372,7 @@ export class ShoppingRepository {
     return this.session.isCurrent({ userId: userId, generation: generation });
   }
 
-  private async prepareQuoteInner(store: relationalStore.RdbStore, userId: string, generation: number,
+  private async prepareQuoteInner(store: relationalStore.Transaction, userId: string, generation: number,
     source: CheckoutSource, addressId: string, now: number): Promise<Result<StoredQuote>> {
     if (addressId.length === 0) {
       return failure<StoredQuote>(ErrorCode.VALIDATION_ERROR, '请选择收货地址', false);
@@ -431,7 +431,7 @@ export class ShoppingRepository {
     return success(stored);
   }
 
-  private async quoteLine(store: relationalStore.RdbStore, productId: string, quantity: number,
+  private async quoteLine(store: relationalStore.Transaction, productId: string, quantity: number,
     cartItemId: string): Promise<Result<QuoteLine>> {
     const product = await this.findProduct(store, productId);
     if (product === undefined) {
@@ -462,7 +462,7 @@ export class ShoppingRepository {
     return success(line);
   }
 
-  async insertOrderFromQuote(store: relationalStore.RdbStore, userId: string, quote: StoredQuote, requestId: string,
+  async insertOrderFromQuote(store: relationalStore.Transaction, userId: string, quote: StoredQuote, requestId: string,
     now: number): Promise<Result<OrderDetail>> {
     const address = await this.findAddress(store, userId, quote.address.id);
     if (address === undefined) {
@@ -529,22 +529,25 @@ export class ShoppingRepository {
       orderId, userId, OrderStatus.PENDING_PAYMENT, total, quote.address.recipient, quote.address.phone,
       quote.address.region, quote.address.detail, requestId, now
     ];
-    await store.executeSql('INSERT INTO orders (id, user_id, status, total_cents, recipient_snapshot, phone_snapshot, region_snapshot, detail_snapshot, client_request_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', orderArgs);
+    await store.execute('INSERT INTO orders (id, user_id, status, total_cents, recipient_snapshot, phone_snapshot, region_snapshot, detail_snapshot, client_request_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', orderArgs);
     for (let index = 0; index < items.length; index++) {
       const item = items[index];
       const itemArgs: Array<relationalStore.ValueType> = [
         item.id, item.orderId, item.productId, item.productNameSnapshot, item.categoryIdSnapshot,
         item.categoryNameSnapshot, item.imageKeySnapshot, item.unitPriceCents, item.quantity, item.lineTotalCents
       ];
-      await store.executeSql('INSERT INTO order_items (id, order_id, product_id, product_name_snapshot, category_id_snapshot, category_name_snapshot, image_key_snapshot, unit_price_cents, quantity, line_total_cents) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', itemArgs);
+      await store.execute('INSERT INTO order_items (id, order_id, product_id, product_name_snapshot, category_id_snapshot, category_name_snapshot, image_key_snapshot, unit_price_cents, quantity, line_total_cents) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', itemArgs);
     }
     if (quote.kind === 'CART') {
       for (let index = 0; index < quote.lines.length; index++) {
         const line = quote.lines[index];
         const cartItemId = line.cartItemId === undefined ? '' : line.cartItemId;
         const deleteArgs: Array<relationalStore.ValueType> = [cartItemId, userId, line.productId, line.quantity];
-        await store.executeSql('DELETE FROM cart_items WHERE id = ? AND user_id = ? AND product_id = ? AND quantity = ?', deleteArgs);
-        if (await this.changes(store) !== 1) {
+        const predicates = new relationalStore.RdbPredicates('cart_items');
+        predicates.equalTo('id', cartItemId).equalTo('user_id', userId)
+          .equalTo('product_id', line.productId).equalTo('quantity', line.quantity);
+        const removed = await store.delete(predicates);
+        if (removed !== 1) {
           return failure<OrderDetail>(ErrorCode.CART_CHANGED, '购物车已变化，请重新确认订单', false);
         }
       }
@@ -556,7 +559,7 @@ export class ShoppingRepository {
     return requireCents(left + right);
   }
 
-  private async readCart(store: relationalStore.RdbStore, userId: string): Promise<Result<CartView>> {
+  private async readCart(store: relationalStore.Transaction, userId: string): Promise<Result<CartView>> {
     const sql = 'SELECT ci.id AS item_id, ci.user_id, ci.product_id, ci.quantity, ci.selected, ci.created_at, ci.updated_at, p.category_id, p.name, p.description, p.price_cents, p.image_key, p.is_active, p.sort_order, p.updated_at AS product_updated_at FROM cart_items ci JOIN products p ON p.id = ci.product_id WHERE ci.user_id = ? ORDER BY ci.created_at ASC, ci.id ASC';
     const args: Array<relationalStore.ValueType> = [userId];
     const result = await store.querySql(sql, args);
@@ -624,7 +627,7 @@ export class ShoppingRepository {
     return success(view);
   }
 
-  private async findProduct(store: relationalStore.RdbStore, productId: string): Promise<ProductRecord | undefined> {
+  private async findProduct(store: relationalStore.Transaction, productId: string): Promise<ProductRecord | undefined> {
     const sql = 'SELECT p.id, p.category_id, c.name AS category_name, p.name, p.description, p.price_cents, p.image_key, p.is_active, p.sort_order, p.updated_at FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ?';
     const args: Array<relationalStore.ValueType> = [productId];
     const result = await store.querySql(sql, args);
@@ -650,19 +653,19 @@ export class ShoppingRepository {
     }
   }
 
-  private async findCartByProduct(store: relationalStore.RdbStore, userId: string, productId: string): Promise<CartRecord | undefined> {
+  private async findCartByProduct(store: relationalStore.Transaction, userId: string, productId: string): Promise<CartRecord | undefined> {
     const sql = 'SELECT id, user_id, product_id, quantity, selected, created_at, updated_at FROM cart_items WHERE user_id = ? AND product_id = ?';
     const args: Array<relationalStore.ValueType> = [userId, productId];
     return this.readCartRecord(store, sql, args);
   }
 
-  private async findCartById(store: relationalStore.RdbStore, userId: string, itemId: string): Promise<CartRecord | undefined> {
+  private async findCartById(store: relationalStore.Transaction, userId: string, itemId: string): Promise<CartRecord | undefined> {
     const sql = 'SELECT id, user_id, product_id, quantity, selected, created_at, updated_at FROM cart_items WHERE id = ? AND user_id = ?';
     const args: Array<relationalStore.ValueType> = [itemId, userId];
     return this.readCartRecord(store, sql, args);
   }
 
-  private async readCartRecord(store: relationalStore.RdbStore, sql: string, args: Array<relationalStore.ValueType>): Promise<CartRecord | undefined> {
+  private async readCartRecord(store: relationalStore.Transaction, sql: string, args: Array<relationalStore.ValueType>): Promise<CartRecord | undefined> {
     const result = await store.querySql(sql, args);
     try {
       if (!result.goToNextRow()) {
@@ -683,7 +686,7 @@ export class ShoppingRepository {
     }
   }
 
-  private async findAddress(store: relationalStore.RdbStore, userId: string, addressId: string): Promise<Address | undefined> {
+  private async findAddress(store: relationalStore.Transaction, userId: string, addressId: string): Promise<Address | undefined> {
     const sql = 'SELECT id, user_id, recipient, phone, region, detail, is_default, created_at, updated_at FROM addresses WHERE id = ? AND user_id = ?';
     const args: Array<relationalStore.ValueType> = [addressId, userId];
     const result = await store.querySql(sql, args);
@@ -697,7 +700,7 @@ export class ShoppingRepository {
     }
   }
 
-  private async readAddresses(store: relationalStore.RdbStore, userId: string): Promise<Address[]> {
+  private async readAddresses(store: relationalStore.Transaction, userId: string): Promise<Address[]> {
     const sql = 'SELECT id, user_id, recipient, phone, region, detail, is_default, created_at, updated_at FROM addresses WHERE user_id = ? ORDER BY is_default DESC, created_at ASC, id ASC';
     const args: Array<relationalStore.ValueType> = [userId];
     const result = await store.querySql(sql, args);
@@ -727,7 +730,7 @@ export class ShoppingRepository {
     return address;
   }
 
-  private async readSingleOrder(store: relationalStore.RdbStore, sql: string, args: Array<relationalStore.ValueType>): Promise<Order | undefined> {
+  private async readSingleOrder(store: relationalStore.Transaction, sql: string, args: Array<relationalStore.ValueType>): Promise<Order | undefined> {
     const rows = await this.readOrders(store, sql, args);
     if (rows.length === 0) {
       return undefined;
@@ -735,7 +738,7 @@ export class ShoppingRepository {
     return rows[0];
   }
 
-  private async readOrders(store: relationalStore.RdbStore, sql: string, args: Array<relationalStore.ValueType>): Promise<Order[]> {
+  private async readOrders(store: relationalStore.Transaction, sql: string, args: Array<relationalStore.ValueType>): Promise<Order[]> {
     const result = await store.querySql(sql, args);
     const orders: Order[] = [];
     try {
@@ -785,7 +788,7 @@ export class ShoppingRepository {
     throw new Error('Invalid order status');
   }
 
-  private async readOrderDetailInner(store: relationalStore.RdbStore, userId: string, orderId: string): Promise<Result<OrderDetail>> {
+  private async readOrderDetailInner(store: relationalStore.Transaction, userId: string, orderId: string): Promise<Result<OrderDetail>> {
     const order = await this.findOrder(store, userId, orderId);
     if (order === undefined) {
       return failure<OrderDetail>(ErrorCode.NOT_FOUND, '没有找到订单', false);
@@ -836,7 +839,7 @@ export class ShoppingRepository {
     return success(detail);
   }
 
-  private async changes(store: relationalStore.RdbStore): Promise<number> {
+  private async changes(store: relationalStore.Transaction): Promise<number> {
     const result = await store.querySql('SELECT changes()', []);
     try {
       if (!result.goToNextRow()) {

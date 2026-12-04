@@ -1,12 +1,13 @@
 import { Theme } from '../../../common/theme/Theme';
 import { appContainer } from '../../../infrastructure/AppContainer';
-import { Order } from '../../../models/Models';
+import { Order, OrderStatus } from '../../../models/Models';
 import { RouteName, openRoute } from '../../../navigation/Routes';
 import { AccountAction, AccountMessage } from '../components/AccountAction';
 import { AccountViewModel, orderAmount, orderStatusText } from '../viewmodels/AccountViewModel';
 
 @Component
 export struct AccountOrdersPage {
+  @Prop filter?: OrderStatus = undefined;
   @Prop @Watch('reload') shown: number = 0;
   @State private items: Order[] = [];
   @State private message: string = '';
@@ -30,7 +31,9 @@ export struct AccountOrdersPage {
     const snapshot = appContainer.session.current();
     this.loading = true;
     this.message = '';
-    const result = await this.viewModel.orders(page);
+    const result = this.filter && appContainer.orders ?
+      await appContainer.orders.listOrders({ status: this.filter, page: page, pageSize: 20 }) :
+      await this.viewModel.orders(page);
     if (request !== this.request || !appContainer.session.isCurrent(snapshot)) { return; }
     this.loading = false;
     if (result.ok === false) {

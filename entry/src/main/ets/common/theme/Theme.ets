@@ -1,4 +1,5 @@
-﻿export class Theme {
+export class Theme {
+  static readonly FONT_FAMILY: string = 'SmileySans';
   static readonly PRIMARY: string = '#181818';
   static readonly PAGE: string = '#F7F6F2';
   static readonly CONTENT: string = '#FFFFFF';

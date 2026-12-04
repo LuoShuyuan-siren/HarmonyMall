@@ -1,3 +1,4 @@
+import { PaymentOptions } from '../Models';
 import { Category, Product, UserProfile, Address, AddressInput, CartItem, Favorite, Budget, Order, OrderItem, Pagination, ProductQuery, OrderQuery, CartLine, CartView, QuoteLine, BudgetImpact, CheckoutQuote, CategorySpend, MonthlyStats, OrderDetail, SessionSnapshot, PageResult, CheckoutSource } from '../Models';
 import { Result } from './Result';
 
@@ -42,7 +43,7 @@ export interface CheckoutService {
 export interface OrderService {
   listOrders(query: OrderQuery): Promise<Result<PageResult<Order>>>;
   getOrder(id: string): Promise<Result<OrderDetail>>;
-  simulatePay(id: string): Promise<Result<OrderDetail>>;
+  simulatePay(id: string, options?: PaymentOptions): Promise<Result<OrderDetail>>;
   cancel(id: string): Promise<Result<OrderDetail>>;
 }
 

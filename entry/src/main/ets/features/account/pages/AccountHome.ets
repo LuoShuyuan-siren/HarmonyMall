@@ -1,3 +1,4 @@
+import { AccountAvatar } from '../components/AccountAvatar';
 import { Theme } from '../../../common/theme/Theme';
 import { appContainer } from '../../../infrastructure/AppContainer';
 import { UserProfile } from '../../../models/Models';
@@ -38,39 +39,89 @@ export struct AccountHome {
     if (result.ok === false) { this.message = result.message; } else { refreshAccount(); }
   }
 
+  private enter(route: RouteName, id?: string): void {
+    if (!this.user) { openRoute(RouteName.LOGIN); return; }
+    openRoute(route, { id: id });
+  }
+
+  @Builder
+  icon(name: string, size: number = 28) {
+    Image($rawfile('icons/' + name + '.svg')).width(size).height(size).objectFit(ImageFit.Contain)
+  }
+
+  @Builder
+  shortcut(icon: string, label: string, route: RouteName) {
+    Column({ space: 12 }) {
+      this.icon(icon)
+      Text(label).fontSize(16).fontColor(Theme.PRIMARY)
+    }.layoutWeight(1).padding({ top: 16, bottom: 16 }).onClick(() => { this.enter(route); })
+  }
+
+  private unavailable(label: string): void {
+    this.getUIContext().getPromptAction().showToast({ message: label + '暂未开放，当前为本地模拟交易。' });
+  }
+
+  @Builder
+  orderShortcut(icon: string, label: string, supported: boolean = false) {
+    Column({ space: 8 }) {
+      this.icon(icon, 26)
+      Text(label).fontSize(12).fontColor(Theme.SECONDARY).maxLines(1)
+    }.layoutWeight(1).padding({ top: 16, bottom: 16 })
+      .onClick(() => { if (supported) { this.enter(RouteName.ORDERS, 'PENDING_PAYMENT'); } else { this.unavailable(label); } })
+  }
+
+  @Builder
+  menu(icon: string, label: string, route: RouteName) {
+    Row({ space: 12 }) {
+      this.icon(icon, 24)
+      Text(label).fontSize(16).fontColor(Theme.PRIMARY).layoutWeight(1)
+      this.icon('chevron', 18)
+    }.width('100%').padding(16).backgroundColor(Theme.CONTENT).borderRadius(Theme.CARD_RADIUS)
+      .onClick(() => { this.enter(route); })
+  }
+
   build() {
     Scroll() {
       Column({ space: 16 }) {
         Text('我的').fontSize(28).fontWeight(FontWeight.Medium).fontColor(Theme.PRIMARY)
-        if (this.loading) {
-          LoadingProgress().width(32).height(32).color(Theme.PRIMARY)
-        } else if (this.user) {
+        Row({ space: 16 }) {
+          AccountAvatar({ avatarSize: 64 })
           Column({ space: 8 }) {
-            Text(this.user.displayName).fontSize(22).fontWeight(FontWeight.Medium).fontColor(Theme.PRIMARY)
-            Text(this.user.username).fontSize(14).fontColor(Theme.SECONDARY)
-          }.alignItems(HorizontalAlign.Start).width('100%').padding(16)
-            .backgroundColor(Theme.CONTENT).borderRadius(Theme.CARD_RADIUS)
-          AccountAction({
-            label: '历史订单', primary: false, available: !this.submitting, action: () => openRoute(RouteName.ORDERS)
-          })
-          AccountAction({
-            label: '收货地址', primary: false, available: !this.submitting, action: () => openRoute(RouteName.ADDRESSES)
-          })
-          AccountAction({
-            label: '个人信息', primary: false, available: !this.submitting, action: () => openRoute(RouteName.PROFILE)
-          })
-          AccountAction({
-            label: this.submitting ? '正在退出…' : '退出登录', primary: false, available: !this.submitting,
-            action: () => { this.logout(); }
-          })
-          AccountMessage({ message: this.message })
-        } else if (this.message) {
-          AccountMessage({ message: this.message })
-          AccountAction({ label: '重试', action: () => { this.load(); } })
-        } else {
-          AccountAction({ label: '登录', action: () => openRoute(RouteName.LOGIN) })
-          AccountAction({ label: '注册', primary: false, action: () => openRoute(RouteName.REGISTER) })
+            Text(this.user?.displayName ?? '登录 / 注册').fontSize(24).fontColor(Theme.PRIMARY)
+            Text(this.user?.username ?? '登录后管理你的账户').fontSize(14).fontColor(Theme.SECONDARY)
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start).onClick(() => { this.enter(RouteName.PROFILE); })
+          if (this.loading) { LoadingProgress().width(24).height(24) }
+        }.width('100%').padding({ top: 16, bottom: 16 })
+        Row() {
+          this.shortcut('star', '收藏', RouteName.FAVORITES)
+          this.shortcut('clock', '足迹', RouteName.RECENT)
+          this.shortcut('bag', '我拥有的', RouteName.OWNED)
+        }.width('100%').backgroundColor(Theme.CONTENT).borderRadius(Theme.CARD_RADIUS)
+        Column() {
+          Row() {
+            Text('我的订单').fontSize(18).fontColor(Theme.PRIMARY).layoutWeight(1)
+            Text('全部').fontSize(14).fontColor(Theme.SECONDARY)
+            this.icon('chevron', 16)
+          }.width('100%').padding({ top: 16, left: 16, right: 16 })
+            .onClick(() => { this.enter(RouteName.ORDERS); })
+          Row() {
+            this.orderShortcut('wallet', '待付款', true)
+            this.orderShortcut('box', '待发货')
+            this.orderShortcut('truck', '待收货')
+            this.orderShortcut('chat', '待评价')
+            this.orderShortcut('refund', '退款/售后')
+          }.width('100%')
+        }.width('100%').backgroundColor(Theme.CONTENT).borderRadius(Theme.CARD_RADIUS)
+        this.menu('coupon', '我的优惠券', RouteName.COUPONS)
+        this.menu('pin', '收货地址', RouteName.ADDRESSES)
+        this.menu('edit', '个人信息', RouteName.PROFILE)
+        if (this.user) {
+          Button({ type: ButtonType.Normal }) {
+            Row({ space: 12 }) { this.icon('logout', 22); Text('退出登录').fontColor(Theme.SECONDARY) }
+          }.width('100%').height(48).backgroundColor(Theme.PAGE).enabled(!this.submitting)
+            .onClick(() => { this.logout(); })
         }
+        AccountMessage({ message: this.message })
       }.width('100%').padding(Theme.PAGE_MARGIN).alignItems(HorizontalAlign.Start)
     }.width('100%').height('100%').align(Alignment.TopStart).backgroundColor(Theme.PAGE)
   }

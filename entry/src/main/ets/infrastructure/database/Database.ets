@@ -2,10 +2,12 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { relationalStore } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { CREATE_SCHEMA, SCHEMA_VERSION } from './Schema';
+import { CREATE_SCHEMA, SCHEMA_VERSION, COUPON_SCHEMA, PAYMENT_SCHEMA } from './Schema';
 
 // All repository operations, including reads, use this queue. Do not nest calls.
 export class Database {
+  private name: string;
+  constructor(name: string = 'HarmonyMall.db') { this.name = name; }
   private store?: relationalStore.RdbStore;
   private queue: Promise<void> = Promise.resolve();
   private opening?: Promise<void>;
@@ -22,7 +24,7 @@ export class Database {
 
   private async open(context: common.Context): Promise<void> {
     const store = await relationalStore.getRdbStore(context, {
-      name: 'HarmonyMall.db', securityLevel: relationalStore.SecurityLevel.S3, encrypt: true
+      name: this.name, securityLevel: relationalStore.SecurityLevel.S3, encrypt: true
     });
     try {
       await store.execute('PRAGMA foreign_keys = ON');
@@ -36,6 +38,14 @@ export class Database {
           store.version = SCHEMA_VERSION;
           store.commit();
         } catch (error) { store.rollBack(); throw new Error('Database operation failed'); }
+      } else if (store.version === 1 || store.version === 2) {
+        const migration = await store.createTransaction();
+        try {
+          if (store.version === 1) { await migration.execute(COUPON_SCHEMA); }
+          for (const sql of PAYMENT_SCHEMA) { await migration.execute(sql); }
+          await migration.execute('PRAGMA user_version = 3');
+          await migration.commit();
+        } catch (error) { await migration.rollback(); throw new Error('Coupon migration failed'); }
       } else if (store.version !== SCHEMA_VERSION) {
         throw new Error('Missing migration');
       }

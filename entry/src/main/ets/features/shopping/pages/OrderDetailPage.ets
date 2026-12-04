@@ -1,4 +1,7 @@
-﻿import { Theme } from '../../../common/theme/Theme';
+import { appContainer } from '../../../infrastructure/AppContainer';
+import { PaymentPanel } from './PaymentPanel';
+import { CouponLotteryPanel } from '../../extras/components/CouponLotteryPanel';
+import { Theme } from '../../../common/theme/Theme';
 import { OrderItem, OrderStatus } from '../../../models/Models';
 import { appPathStack, openRoute, RouteName, RouteParams } from '../../../navigation/Routes';
 import { formatCents, formatShanghaiTime } from '../services/ShoppingSupport';
@@ -6,6 +9,9 @@ import { OrderController, OrderScreenModel } from '../viewmodels/ShoppingControl
 
 @Component
 export struct OrderDetailPage {
+  @State actualPaidCents: number = 0;
+  @State paymentSummary: string = '';
+  @State paid: boolean = false;
   @State phase: string = 'loading';
   @State message: string = '';
   @State orderId: string = '';
@@ -54,6 +60,8 @@ export struct OrderDetailPage {
           if (this.message.length > 0) {
             Text(this.message).fontSize(14).fontColor(Theme.SECONDARY)
           }
+          if (this.paymentSummary) { Text(this.paymentSummary).fontSize(18).fontColor(Theme.PRIMARY) }
+          if (this.paid && this.actualPaidCents >= 50000) { CouponLotteryPanel({ orderId: this.orderId }) }
           Text(formatShanghaiTime(this.createdAt)).fontSize(12).fontColor(Theme.SECONDARY)
           Column({ space: 4 }) {
             Text(this.recipient + '  ' + this.phone).fontSize(16).fontColor(Theme.PRIMARY)
@@ -84,14 +92,7 @@ export struct OrderDetailPage {
           Text('金额和地址以成交快照为准，之后修改地址或商品不会改变本订单。').fontSize(12).fontColor(Theme.SECONDARY)
           if (this.pending) {
             Text('模拟支付只改变订单状态，不会真实扣款。').fontSize(12).fontColor(Theme.SECONDARY)
-            Button('模拟支付')
-              .width('100%')
-              .height(Theme.BUTTON_HEIGHT)
-              .borderRadius(Theme.BUTTON_RADIUS)
-              .backgroundColor(Theme.PRIMARY)
-              .fontColor(Theme.CONTENT)
-              .enabled(!this.busy)
-              .onClick(() => { this.pay(); })
+            PaymentPanel({ orderId: this.orderId, totalCents: this.totalCents, onPaid: () => { this.reload(); } })
             Button('取消订单')
               .width('100%')
               .height(Theme.BUTTON_HEIGHT)
@@ -168,6 +169,30 @@ export struct OrderDetailPage {
     this.detailAddress = order.detailSnapshot;
     this.items = model.detail.items;
     this.pending = order.status === OrderStatus.PENDING_PAYMENT;
+    this.paid = order.status === OrderStatus.PAID;
+    this.loadPaymentSummary();
+  }
+
+  private async loadPaymentSummary(): Promise<void> {
+    this.paymentSummary = '';
+    this.actualPaidCents = 0;
+    const snapshot = appContainer.session.current();
+    const id = this.orderId;
+    try {
+      const text = await appContainer.database.run(async (store): Promise<string> => {
+        const rows = await store.querySql('SELECT method,discount_cents,paid_cents FROM payments WHERE order_id=? AND user_id=?', [id,snapshot.userId ?? '']);
+        try {
+          if (!rows.goToFirstRow()) {
+            if (this.orderId === id && appContainer.session.isCurrent(snapshot)) { this.actualPaidCents = this.totalCents; }
+            return '';
+          }
+          if (this.orderId === id && appContainer.session.isCurrent(snapshot)) { this.actualPaidCents = rows.getLong(2); }
+          const method = rows.getString(0);
+          return (method === 'WECHAT' ? '微信' : (method === 'ALIPAY' ? '支付宝' : '抖音')) + '模拟支付 · 优惠 ' + formatCents(rows.getLong(1)) + ' · 实付 ' + formatCents(rows.getLong(2));
+        } finally { rows.close(); }
+      });
+      if (this.orderId === id && appContainer.session.isCurrent(snapshot)) { this.paymentSummary = text; }
+    } catch (error) { /* Order remains available if receipt lookup fails. */ }
   }
 
   private statusText(status: OrderStatus): string {

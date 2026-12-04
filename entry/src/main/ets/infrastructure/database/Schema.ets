@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION: number = 1;
+export const SCHEMA_VERSION: number = 3;
 export const CREATE_SCHEMA: string[] = [
   "CREATE TABLE categories (id TEXT PRIMARY KEY NOT NULL,name TEXT NOT NULL,sort_order INTEGER NOT NULL)",
   "CREATE TABLE products (id TEXT PRIMARY KEY NOT NULL,category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,name TEXT NOT NULL,description TEXT NOT NULL,price_cents INTEGER NOT NULL CHECK(price_cents BETWEEN 0 AND 9007199254740991),image_key TEXT NOT NULL,is_active INTEGER NOT NULL CHECK(is_active IN (0,1)),sort_order INTEGER NOT NULL,updated_at INTEGER NOT NULL)",
@@ -18,5 +18,12 @@ export const CREATE_SCHEMA: string[] = [
   "CREATE INDEX idx_5 ON orders(user_id,status,paid_at)",
   "CREATE INDEX idx_6 ON orders(user_id,created_at,id)",
   "CREATE INDEX idx_7 ON order_items(order_id)",
-  "CREATE UNIQUE INDEX one_default_address ON addresses(user_id) WHERE is_default=1"
+  "CREATE UNIQUE INDEX one_default_address ON addresses(user_id) WHERE is_default=1",
+  "CREATE TABLE coupons (id TEXT PRIMARY KEY NOT NULL,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,order_id TEXT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE RESTRICT,amount_cents INTEGER NOT NULL CHECK(amount_cents IN (50,100,200,500,1000,2000,5000,9900)),created_at INTEGER NOT NULL)",
+  "CREATE TABLE payments (order_id TEXT PRIMARY KEY NOT NULL REFERENCES orders(id),user_id TEXT NOT NULL REFERENCES users(id),coupon_id TEXT UNIQUE REFERENCES coupons(id),method TEXT NOT NULL,discount_cents INTEGER NOT NULL,paid_cents INTEGER NOT NULL,created_at INTEGER NOT NULL)",
+  "CREATE TABLE payment_items (item_id TEXT PRIMARY KEY NOT NULL REFERENCES order_items(id),paid_cents INTEGER NOT NULL CHECK(paid_cents>=0))"
 ];
+
+export const COUPON_SCHEMA: string = 'CREATE TABLE coupons (id TEXT PRIMARY KEY NOT NULL,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,order_id TEXT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE RESTRICT,amount_cents INTEGER NOT NULL CHECK(amount_cents IN (50,100,200,500,1000,2000,5000,9900)),created_at INTEGER NOT NULL)';
+
+export const PAYMENT_SCHEMA: string[] = ["CREATE TABLE payments (order_id TEXT PRIMARY KEY NOT NULL REFERENCES orders(id),user_id TEXT NOT NULL REFERENCES users(id),coupon_id TEXT UNIQUE REFERENCES coupons(id),method TEXT NOT NULL,discount_cents INTEGER NOT NULL,paid_cents INTEGER NOT NULL,created_at INTEGER NOT NULL)", "CREATE TABLE payment_items (item_id TEXT PRIMARY KEY NOT NULL REFERENCES order_items(id),paid_cents INTEGER NOT NULL CHECK(paid_cents>=0))"];

@@ -222,7 +222,7 @@ struct CatalogBrowse {
           Text(this.searchError).fontSize(13).fontColor(Theme.SECONDARY)
         }
       } else {
-        Text('HarmonyMall.')
+        Text('简物')
           .fontSize(32)
           .fontWeight(FontWeight.Bold)
           .fontColor(Theme.PRIMARY)
@@ -421,12 +421,6 @@ struct CatalogBrowse {
       this.header()
       Refresh({ refreshing: $$this.refreshing }) {
         List({ space: 16, scroller: this.listScroller }) {
-          if (!this.searchMode && this.recent.length > 0 && !this.categoryId &&
-            this.sort === ProductSort.DEFAULT && this.minCents === undefined && this.maxCents === undefined) {
-            ListItem() {
-              this.recentView()
-            }
-          }
           if (this.searchMode && this.keyword) {
             ListItem() {
               Text('“' + this.keyword + '”的搜索结果')

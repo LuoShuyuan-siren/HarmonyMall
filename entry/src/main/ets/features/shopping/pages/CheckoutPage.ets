@@ -1,13 +1,14 @@
 import { Theme } from '../../../common/theme/Theme';
 import { Address, QuoteLine } from '../../../models/Models';
 import { ErrorCode } from '../../../models/contracts/Result';
-import { appPathStack, openRoute, RouteName } from '../../../navigation/Routes';
+import { appPathStack, openRoute, RouteName, RouteParams } from '../../../navigation/Routes';
 import { CheckoutIntent } from '../services/CheckoutIntent';
 import { formatCents } from '../services/ShoppingSupport';
 import { CheckoutController, CheckoutScreenModel } from '../viewmodels/ShoppingControllers';
 
 @Component
 export struct CheckoutPage {
+  @State orderId: string = '';
   @State phase: string = 'loading';
   @State message: string = '';
   @State addresses: Address[] = [];
@@ -27,7 +28,19 @@ export struct CheckoutPage {
   build() {
     Scroll() {
       Column({ space: 16 }) {
-        if (this.phase === 'loading') {
+        if (this.phase === 'success') {
+          Text('✓').fontSize(48).fontColor(Theme.PRIMARY).width('100%').textAlign(TextAlign.Center)
+          Text('下单成功').fontSize(28).fontWeight(FontWeight.Medium)
+            .fontColor(Theme.PRIMARY).width('100%').textAlign(TextAlign.Center)
+          Text(formatCents(this.totalCents)).fontSize(24).fontColor(Theme.PRIMARY)
+          Text('订单已生成，等待模拟支付。尚未发生真实扣款。').fontColor(Theme.SECONDARY)
+          Button('查看订单').width('100%').height(Theme.BUTTON_HEIGHT)
+            .borderRadius(Theme.BUTTON_RADIUS).backgroundColor(Theme.PRIMARY)
+            .onClick(() => { appPathStack.replacePath({ name: RouteName.ORDER_DETAIL, param: { id: this.orderId } as RouteParams }); })
+          Button('返回购物车').width('100%').height(Theme.BUTTON_HEIGHT)
+            .borderRadius(Theme.BUTTON_RADIUS).fontColor(Theme.PRIMARY).backgroundColor(Theme.CONTENT)
+            .onClick(() => { appPathStack.pop(); })
+        } else if (this.phase === 'loading') {
           this.status('正在确认订单', true)
         } else if (this.phase === 'unauth') {
           this.status(this.message, false)
@@ -193,9 +206,9 @@ export struct CheckoutPage {
       this.busy = false;
       return;
     }
-    const orderId = created.value.order.id;
+    this.orderId = created.value.order.id;
+    this.totalCents = created.value.order.totalCents;
+    this.phase = 'success';
     this.busy = false;
-    appPathStack.pop();
-    openRoute(RouteName.ORDER_DETAIL, { id: orderId });
   }
 }

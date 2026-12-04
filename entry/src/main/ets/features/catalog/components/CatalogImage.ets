@@ -13,7 +13,7 @@ export struct CatalogImage {
   build() {
     Stack() {
       if (!this.failed && /^[a-z0-9_]+$/.test(this.imageKey)) {
-        Image($rawfile('catalog/' + this.imageKey + '.jpg'))
+        Image($rawfile('catalog/' + this.imageKey + (/_view[23]$/.test(this.imageKey) ? '.png' : '.jpg')))
           .width('100%')
           .height('100%')
           .objectFit(ImageFit.Cover)

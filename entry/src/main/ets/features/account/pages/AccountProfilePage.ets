@@ -1,3 +1,4 @@
+import { AccountAvatar } from '../components/AccountAvatar';
 import { Theme } from '../../../common/theme/Theme';
 import { appContainer } from '../../../infrastructure/AppContainer';
 import { SessionSnapshot } from '../../../models/Models';
@@ -83,6 +84,8 @@ export struct AccountProfilePage {
         if (this.loading) {
           LoadingProgress().width(32).height(32).color(Theme.PRIMARY)
         } else if (this.username) {
+          AccountAvatar({ avatarSize: 80 })
+          Text('点击头像从相册更换').fontColor(Theme.SECONDARY).fontSize(14)
           Text('用户名').fontSize(14).fontColor(Theme.SECONDARY)
           Text(this.username).fontSize(18).fontColor(Theme.PRIMARY)
           Text('昵称').fontSize(14).fontColor(Theme.PRIMARY)

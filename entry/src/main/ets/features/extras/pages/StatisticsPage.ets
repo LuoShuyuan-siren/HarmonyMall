@@ -6,12 +6,13 @@ import { formatCents } from '../components/ExtrasFormatting';
 @Component
 export struct StatisticsPage {
   @ObjectLink viewModel: StatisticsViewModel;
+  @Prop showBack: boolean = true;
   onBack: () => void = () => {};
   build() {
     Scroll() {
       Column({ space: 16 }) {
         Row() {
-          Button('返回').onClick(() => { this.onBack(); })
+          if (this.showBack) { Button('返回').onClick(() => { this.onBack(); }) }
           Text('消费统计').fontSize(24).fontWeight(FontWeight.Medium).layoutWeight(1).textAlign(TextAlign.Center)
         }.width('100%')
         Row({ space: 16 }) {

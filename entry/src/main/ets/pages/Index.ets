@@ -1,3 +1,7 @@
+import { ExtrasModule } from '../features/extras/ExtrasModule';
+import { StatisticsPage } from '../features/extras/pages/StatisticsPage';
+import { FavoritesPage } from '../features/extras/pages/FavoritesPage';
+import { BudgetPage } from '../features/extras/pages/BudgetPage';
 import { AccountHome } from '../features/account/pages/AccountHome';
 import { AccountDestination, isAccountDestination } from '../features/account/pages/AccountDestination';
 import { registerAccountServices } from '../features/account/services/AccountServices';
@@ -16,12 +20,24 @@ import { registerShoppingServices } from '../features/shopping/services/Shopping
 @Entry
 @Component
 struct Index {
+  @State extras: ExtrasModule = new ExtrasModule(appContainer.database, appContainer.session);
+  @State cartShown: number = 0;
+  @State splashVisible: boolean = true;
+  private splashTimer: number = -1;
   @State ready: boolean = false;
   @State failed: boolean = false;
 
-  aboutToAppear(): void { this.initialize(); }
+  private sessionChanged: () => void = () => { this.extras.synchronizeSession(); };
+  aboutToAppear(): void {
+    this.splashVisible = true;
+    this.splashTimer = setTimeout(() => { this.splashVisible = false; }, 900);
+    appContainer.session.subscribe(this.sessionChanged); this.initialize(); }
+  aboutToDisappear(): void { clearTimeout(this.splashTimer); appContainer.session.unsubscribe(this.sessionChanged); }
 
   private async initialize(): Promise<void> {
+    this.getUIContext().getFont().registerFont({ familyName: Theme.FONT_FAMILY, familySrc: $rawfile('fonts/SmileySans-Oblique.ttf') });
+    const fontContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    fontContext.getApplicationContext().setFont(Theme.FONT_FAMILY);
     this.failed = false;
     this.ready = false;
     try {
@@ -30,13 +46,28 @@ struct Index {
       await registerCatalogServices(appContainer, this.getUIContext().getHostContext() as common.UIAbilityContext);
       registerAccountServices(appContainer);
       registerShoppingServices();
+      this.extras = new ExtrasModule(appContainer.database, appContainer.session, appContainer.spending);
+      appContainer.favorites = this.extras.favorites;
+      appContainer.budget = this.extras.budget;
+      appContainer.statistics = this.extras.statistics;
       this.ready = true;
     } catch (error) { this.failed = true; }
   }
 
   @Builder
   destination(name: string) {
-    if (isAccountDestination(name)) {
+    if (name === RouteName.FAVORITES) {
+      NavDestination() {
+        FavoritesPage({ viewModel: this.extras.favoritesViewModel,
+          resolveImage: (key: string): Resource | undefined => /^[a-z0-9_]+$/.test(key) ? $rawfile('catalog/' + key + '.jpg') : undefined,
+          onBack: () => { appPathStack.pop(); },
+          onProduct: (id: string) => { openRoute(RouteName.PRODUCT_DETAIL, { id: id }); } })
+      }.hideTitleBar(true).onShown(() => { this.extras.favoritesViewModel.load(); })
+    } else if (name === RouteName.BUDGET) {
+      NavDestination() {
+        BudgetPage({ viewModel: this.extras.budgetViewModel, onBack: () => { appPathStack.pop(); } })
+      }.hideTitleBar(true).onShown(() => { this.extras.budgetViewModel.load(); })
+    } else if (isAccountDestination(name)) {
       AccountDestination({ route: name })
     } else if (isCatalogDestination(name)) {
       CatalogDestination({ route: name })
@@ -91,11 +122,17 @@ struct Index {
 
   build() {
     Navigation(appPathStack) {
-      if (this.ready) {
+      if (this.splashVisible) {
+        Column({ space: 24 }) {
+          Image($r('app.media.jianwu_icon')).width(200).height(200).objectFit(ImageFit.Contain)
+            .accessibilityText('简物应用图标')
+          Text('Less, but better.').fontSize(16).fontColor(Theme.SECONDARY)
+        }.width('100%').height('100%').justifyContent(FlexAlign.Center).backgroundColor(Theme.PAGE)
+      } else if (this.ready) {
         Tabs({ barPosition: BarPosition.End }) {
           TabContent() { CatalogHome() }.tabBar('首页')
-          TabContent() { CartPage() }.tabBar('购物车')
-          TabContent() { this.section('消费', '预算及消费统计模块待接入。') }.tabBar('消费')
+          TabContent() { CartPage({ shown: this.cartShown }) }.tabBar('购物车').onWillShow(() => { this.cartShown++; })
+          TabContent() { Column() { Button('月度预算').backgroundColor(Theme.PRIMARY).onClick(() => { openRoute(RouteName.BUDGET); }); StatisticsPage({ viewModel: this.extras.statisticsViewModel, showBack: false }) } }.tabBar('消费').onWillShow(() => { this.extras.synchronizeSession(); this.extras.statisticsViewModel.load(); })
           TabContent() { AccountHome() }.tabBar('我的')
         }.barMode(BarMode.Fixed).barBackgroundColor(Theme.CONTENT)
       } else {
