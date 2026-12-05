@@ -17,7 +17,7 @@ export const TEST_P5: string = 'f0000000-0000-4000-8000-000000000005';
 export const MISSING_PRODUCT: string = 'f0000000-0000-4000-8000-000000000999';
 
 export class FavoriteFixture {
-  readonly database: Database = new Database();
+  readonly database: Database = new Database('FavoriteRegression_' + Date.now() + '.db');
   readonly session: SessionContext = new SessionContext(this.database);
   readonly repository: FavoriteRepository = new FavoriteRepository(this.database, this.session);
   readonly service: FavoriteServiceImpl = new FavoriteServiceImpl(this.repository, this.session);

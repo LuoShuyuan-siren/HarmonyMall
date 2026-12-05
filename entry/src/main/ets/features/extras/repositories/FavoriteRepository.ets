@@ -70,7 +70,9 @@ export class FavoriteRepository {
 
   // undefined means the product does not exist when desired is true.
   async setDesired(snapshot: SessionSnapshot, productId: string, desired: boolean, now: number): Promise<boolean | undefined> {
-    return this.database.transaction(async (store: relationalStore.RdbStore): Promise<boolean | undefined> => {
+    return this.database.run(async (database: relationalStore.RdbStore): Promise<boolean | undefined> => {
+      const store = await database.createTransaction();
+      try {
       const userId: string = this.userIdFor(snapshot);
       if (desired) {
         const product: relationalStore.ResultSet = await store.querySql(
@@ -83,9 +85,10 @@ export class FavoriteRepository {
           product.close();
         }
         if (!exists) {
+          await store.commit();
           return undefined;
         }
-        await store.executeSql(
+        await store.execute(
           'INSERT OR IGNORE INTO favorites (user_id, product_id, created_at) VALUES (?, ?, ?)',
           [userId, productId, now]
         );
@@ -101,10 +104,16 @@ export class FavoriteRepository {
         } finally {
           saved.close();
         }
+        await store.commit();
         return true;
       }
-      await store.executeSql('DELETE FROM favorites WHERE user_id = ? AND product_id = ?', [userId, productId]);
+      await store.execute('DELETE FROM favorites WHERE user_id = ? AND product_id = ?', [userId, productId]);
+      await store.commit();
       return false;
+      } catch (error) {
+        await store.rollback();
+        throw new Error('Favorite update failed');
+      }
     });
   }
 }
