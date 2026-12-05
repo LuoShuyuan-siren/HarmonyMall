@@ -1,4 +1,5 @@
 export enum RouteName {
+  AFTER_SALES = 'afterSales', SUPPORT = 'support',
   RECENT = 'recent', OWNED = 'owned', COUPONS = 'coupons',
   PRODUCT_DETAIL = 'productDetail', SEARCH = 'search', CHECKOUT = 'checkout',
   ORDER_DETAIL = 'orderDetail', ORDERS = 'orders', LOGIN = 'login',

@@ -2,7 +2,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { relationalStore } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { CREATE_SCHEMA, SCHEMA_VERSION, COUPON_SCHEMA, PAYMENT_SCHEMA } from './Schema';
+import { CREATE_SCHEMA, SCHEMA_VERSION, COUPON_SCHEMA, PAYMENT_SCHEMA, CHECKIN_MIGRATION, AFTER_SALES_SCHEMA } from './Schema';
 
 // All repository operations, including reads, use this queue. Do not nest calls.
 export class Database {
@@ -38,12 +38,18 @@ export class Database {
           store.version = SCHEMA_VERSION;
           store.commit();
         } catch (error) { store.rollBack(); throw new Error('Database operation failed'); }
-      } else if (store.version === 1 || store.version === 2) {
+      } else if (store.version >= 1 && store.version <= 4) {
         const migration = await store.createTransaction();
         try {
           if (store.version === 1) { await migration.execute(COUPON_SCHEMA); }
-          for (const sql of PAYMENT_SCHEMA) { await migration.execute(sql); }
-          await migration.execute('PRAGMA user_version = 3');
+          if (store.version < 3) {
+            for (const sql of PAYMENT_SCHEMA) { await migration.execute(sql); }
+          }
+          if (store.version < 4) {
+            for (const sql of CHECKIN_MIGRATION) { await migration.execute(sql); }
+          }
+          for (const sql of AFTER_SALES_SCHEMA) { await migration.execute(sql); }
+          await migration.execute('PRAGMA user_version = 5');
           await migration.commit();
         } catch (error) { await migration.rollback(); throw new Error('Coupon migration failed'); }
       } else if (store.version !== SCHEMA_VERSION) {

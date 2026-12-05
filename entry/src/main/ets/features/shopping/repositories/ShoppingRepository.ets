@@ -324,7 +324,7 @@ export class ShoppingRepository {
       if (!this.stillCurrent(userId, generation)) {
         return failure<MonthlyStats>(ErrorCode.SESSION_CHANGED, '登录状态已变化，请重试', true);
       }
-      const totalSql = 'SELECT COUNT(*), COALESCE(SUM(COALESCE((SELECT paid_cents FROM payments WHERE order_id=orders.id),total_cents)), 0) FROM orders WHERE user_id = ? AND status = ? AND paid_at >= ? AND paid_at < ?';
+      const totalSql = 'SELECT COUNT(*), COALESCE(SUM(COALESCE((SELECT paid_cents FROM payments WHERE order_id=orders.id),total_cents)-COALESCE((SELECT SUM(r.amount_cents) FROM refunds r JOIN order_items ri ON ri.id=r.item_id WHERE ri.order_id=orders.id AND r.status=\'SUCCESS\'),0)), 0) FROM orders WHERE user_id = ? AND status = ? AND paid_at >= ? AND paid_at < ?';
       const totalArgs: Array<relationalStore.ValueType> = [userId, OrderStatus.PAID, range.start, range.end];
       const totalCursor = await store.querySql(totalSql, totalArgs);
       let paidOrderCount = 0;
@@ -338,7 +338,7 @@ export class ShoppingRepository {
       } finally {
         totalCursor.close();
       }
-      const categorySql = 'SELECT oi.category_id_snapshot, oi.category_name_snapshot, SUM(COALESCE((SELECT paid_cents FROM payment_items WHERE item_id=oi.id),oi.line_total_cents)) AS amount_cents FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.user_id = ? AND o.status = ? AND o.paid_at >= ? AND o.paid_at < ? GROUP BY oi.category_id_snapshot, oi.category_name_snapshot';
+      const categorySql = 'SELECT oi.category_id_snapshot, oi.category_name_snapshot, SUM(COALESCE((SELECT paid_cents FROM payment_items WHERE item_id=oi.id),oi.line_total_cents)-COALESCE((SELECT amount_cents FROM refunds WHERE item_id=oi.id AND status=\'SUCCESS\'),0)) AS amount_cents FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.user_id = ? AND o.status = ? AND o.paid_at >= ? AND o.paid_at < ? GROUP BY oi.category_id_snapshot, oi.category_name_snapshot';
       const categoryCursor = await store.querySql(categorySql, totalArgs);
       const categories: CategorySpend[] = [];
       let categorySum = 0;

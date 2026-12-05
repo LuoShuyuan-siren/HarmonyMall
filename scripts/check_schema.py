@@ -9,7 +9,7 @@ db = sqlite3.connect(':memory:')
 db.execute('PRAGMA foreign_keys=ON')
 for statement in statements:
     db.execute(statement)
-assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table'").fetchone()[0] == 13
+assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table'").fetchone()[0] == 17
 
 def rejected(sql, args=()):
     try:
@@ -42,4 +42,4 @@ try:
 except sqlite3.IntegrityError:
     pass
 assert db.execute('SELECT COUNT(*) FROM favorites').fetchone()[0] == 0
-print('PASS: eleven tables, foreign keys, quantity, uniqueness, default address, month, zero budget, order state, idempotency, line totals, rollback')
+print('PASS: seventeen tables, foreign keys, quantity, uniqueness, default address, month, zero budget, order state, idempotency, line totals, rollback')

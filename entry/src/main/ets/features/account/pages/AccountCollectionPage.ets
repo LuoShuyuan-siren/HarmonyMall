@@ -38,7 +38,7 @@ export struct AccountCollectionPage {
           const rows = await store.querySql('SELECT id,order_id,amount_cents,created_at,EXISTS(SELECT 1 FROM payments WHERE coupon_id=coupons.id) AS used FROM coupons WHERE user_id=? ORDER BY created_at DESC', [snapshot.userId ?? '']);
           try {
             while (rows.goToNextRow()) {
-              items.push({ id: rows.getString(0), orderId: rows.getString(1), title: formatCents(rows.getLong(2)) + ' 优惠券', subtitle: rows.getLong(4) === 1 ? '已使用' : '可用 · 每笔支付限一张' });
+              items.push({ id: rows.getString(0), orderId: rows.isColumnNull(1) ? undefined : rows.getString(1), title: formatCents(rows.getLong(2)) + ' 优惠券', subtitle: rows.getLong(4) === 1 ? '已使用' : '可用 · 每笔支付限一张' });
             }
           } finally { rows.close(); }
         });
@@ -92,6 +92,7 @@ export struct AccountCollectionPage {
             Image($rawfile('icons/chevron.svg')).width(16).height(16)
           }.width('100%').padding(16).backgroundColor(Theme.CONTENT).borderRadius(Theme.CARD_RADIUS)
             .onClick(() => {
+              if (this.kind === RouteName.COUPONS && !item.orderId) { return; }
               if (item.orderId) { openRoute(RouteName.ORDER_DETAIL, { id: item.orderId }); }
               else { openRoute(RouteName.PRODUCT_DETAIL, { id: item.id }); }
             })

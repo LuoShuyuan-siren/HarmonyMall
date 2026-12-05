@@ -1,3 +1,4 @@
+import { afterSales } from '../services/AfterSalesService';
 import { appContainer } from '../../../infrastructure/AppContainer';
 import { PaymentPanel } from './PaymentPanel';
 import { CouponLotteryPanel } from '../../extras/components/CouponLotteryPanel';
@@ -76,6 +77,10 @@ export struct OrderDetailPage {
             Row() {
               Column({ space: 4 }) {
                 Text(item.productNameSnapshot).fontSize(16).fontColor(Theme.PRIMARY).maxLines(2)
+                if (this.paid) {
+                  Button('申请退款 / 查看售后').fontSize(12).backgroundColor(Theme.PAGE).fontColor(Theme.PRIMARY)
+                    .borderRadius(Theme.BUTTON_RADIUS).enabled(!this.busy).onClick(() => { this.requestRefund(item); })
+                }
                 Text(item.categoryNameSnapshot).fontSize(12).fontColor(Theme.SECONDARY)
                 Text(formatCents(item.unitPriceCents) + ' × ' + item.quantity.toString()).fontSize(12).fontColor(Theme.SECONDARY)
               }
@@ -125,6 +130,25 @@ export struct OrderDetailPage {
     }
     .width('100%')
     .padding({ top: 48 })
+  }
+
+  private requestRefund(item: OrderItem): void {
+    this.getUIContext().showActionSheet({ title: '申请整项退款', message: item.productNameSnapshot + '（全部数量），按实付退款。请选择原因；已有申请将直接打开售后。',
+      sheets: [
+        { title: '不想要了', action: () => { this.applyRefund(item.id,'不想要了'); } },
+        { title: '商品质量问题', action: () => { this.applyRefund(item.id,'商品质量问题'); } },
+        { title: '与商品描述不符', action: () => { this.applyRefund(item.id,'与商品描述不符'); } }
+      ], confirm: { value: '取消', action: () => {} } });
+  }
+  private async applyRefund(itemId: string, reason: string): Promise<void> {
+    if (this.busy) { return; }
+    const snapshot = appContainer.session.current();
+    this.busy = true;
+    const result = await afterSales.apply(itemId,reason);
+    this.busy = false;
+    if (!appContainer.session.isCurrent(snapshot)) { return; }
+    if (result.ok === false) { this.message = result.message; return; }
+    openRoute(RouteName.AFTER_SALES);
   }
 
   private readOrderId(): string {
@@ -180,15 +204,15 @@ export struct OrderDetailPage {
     const id = this.orderId;
     try {
       const text = await appContainer.database.run(async (store): Promise<string> => {
-        const rows = await store.querySql('SELECT method,discount_cents,paid_cents FROM payments WHERE order_id=? AND user_id=?', [id,snapshot.userId ?? '']);
+        const rows = await store.querySql("SELECT p.method,COALESCE(p.discount_cents,0),COALESCE(p.paid_cents,o.total_cents),COALESCE((SELECT SUM(r.amount_cents) FROM refunds r JOIN order_items oi ON oi.id=r.item_id WHERE oi.order_id=o.id AND r.status='SUCCESS'),0) FROM orders o LEFT JOIN payments p ON p.order_id=o.id WHERE o.id=? AND o.user_id=?", [id,snapshot.userId ?? '']);
         try {
           if (!rows.goToFirstRow()) {
             if (this.orderId === id && appContainer.session.isCurrent(snapshot)) { this.actualPaidCents = this.totalCents; }
             return '';
           }
-          if (this.orderId === id && appContainer.session.isCurrent(snapshot)) { this.actualPaidCents = rows.getLong(2); }
-          const method = rows.getString(0);
-          return (method === 'WECHAT' ? '微信' : (method === 'ALIPAY' ? '支付宝' : '抖音')) + '模拟支付 · 优惠 ' + formatCents(rows.getLong(1)) + ' · 实付 ' + formatCents(rows.getLong(2));
+          if (this.orderId === id && appContainer.session.isCurrent(snapshot)) { this.actualPaidCents = rows.getLong(2) - rows.getLong(3); }
+          const method = rows.isColumnNull(0) ? '' : rows.getString(0);
+          return (method ? (method === 'WECHAT' ? '微信' : (method === 'ALIPAY' ? '支付宝' : '抖音')) + '模拟支付' : '订单支付') + ' · 优惠 ' + formatCents(rows.getLong(1)) + ' · 实付 ' + formatCents(rows.getLong(2)) + (rows.getLong(3) > 0 ? ' · 已退 ' + formatCents(rows.getLong(3)) : '');
         } finally { rows.close(); }
       });
       if (this.orderId === id && appContainer.session.isCurrent(snapshot)) { this.paymentSummary = text; }

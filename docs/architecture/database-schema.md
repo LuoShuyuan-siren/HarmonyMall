@@ -50,3 +50,11 @@ order_items 的 product_id/category_id_snapshot 不设置商品外键，历史�
 ## 公共基础实现同步
 
 schema v1、十张表和索引已实现于 Schema.ets，Database.ets 提供加密 S3 打开、外键启用、初始事务建表及串行事务入口。默认地址另有部分唯一索引增强约束。种子数据导入及业务 Repository 尚未实现；新版迁移需显式新增，禁止清库升级。
+
+## 签到优惠券扩展（schema v4）
+
+本次授权增加checkins(user_id,day,created_at)，主键(user_id,day)，记录每日签到；checkin_rewards(user_id,cycle,coupon_id)，主键(user_id,cycle)，coupon_id唯一，保证每累计30天奖励一次。两表用户与券字段为外键。coupons.order_id改为可空：订单抽奖券保留订单引用及唯一约束，签到券无订单引用，通过checkin_rewards关联来源。升级保留已有券及支付记录，方案与验证见[签到说明](../development/checkin-coupons.md)。
+
+## 退款售后扩展（schema v5）
+
+refunds记录每个order_items的整项售后（item_id唯一）：用户、状态PROCESSING/SUCCESS、原因、整数分实退金额、申请及完成时间；support_messages记录按用户隔离的USER/SUPPORT本地对话。售后不覆盖原支付流水或删除订单。成功退款从消费统计扣除，详见[售后说明](../development/after-sales.md)。

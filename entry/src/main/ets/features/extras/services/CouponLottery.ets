@@ -16,7 +16,7 @@ export function prizeForTicket(ticket: number): number {
   }
   throw new Error('Invalid prize configuration');
 }
-function drawTicket(): number {
+export function drawTicket(): number {
   const random = cryptoFramework.createRandom();
   while (true) {
     const bytes = random.generateRandomSync(4).data;
@@ -35,7 +35,7 @@ export async function getOrderCoupon(orderId: string, draw: boolean = false): Pr
       }
       const tx = await database.createTransaction();
       try {
-        const order = await tx.querySql('SELECT COALESCE((SELECT paid_cents FROM payments WHERE order_id=orders.id),total_cents),status FROM orders WHERE id=? AND user_id=?', [orderId,userId]);
+        const order = await tx.querySql('SELECT COALESCE((SELECT paid_cents FROM payments WHERE order_id=orders.id),total_cents)-COALESCE((SELECT SUM(r.amount_cents) FROM refunds r JOIN order_items oi ON oi.id=r.item_id WHERE oi.order_id=orders.id AND r.status=\'SUCCESS\'),0),status FROM orders WHERE id=? AND user_id=?', [orderId,userId]);
         let eligible = false;
         try { eligible = order.goToFirstRow() && order.getLong(0) >= 50000 && order.getString(1) === 'PAID'; }
         finally { order.close(); }

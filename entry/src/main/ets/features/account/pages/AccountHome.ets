@@ -1,3 +1,4 @@
+import { CheckinPanel } from '../../extras/components/CheckinPanel';
 import { AccountAvatar } from '../components/AccountAvatar';
 import { Theme } from '../../../common/theme/Theme';
 import { appContainer } from '../../../infrastructure/AppContainer';
@@ -67,7 +68,7 @@ export struct AccountHome {
       this.icon(icon, 26)
       Text(label).fontSize(12).fontColor(Theme.SECONDARY).maxLines(1)
     }.layoutWeight(1).padding({ top: 16, bottom: 16 })
-      .onClick(() => { if (supported) { this.enter(RouteName.ORDERS, 'PENDING_PAYMENT'); } else { this.unavailable(label); } })
+      .onClick(() => { if (icon === 'refund') { this.enter(RouteName.AFTER_SALES); } else if (supported) { this.enter(RouteName.ORDERS, 'PENDING_PAYMENT'); } else { this.unavailable(label); } })
   }
 
   @Builder
@@ -112,6 +113,7 @@ export struct AccountHome {
             this.orderShortcut('refund', '退款/售后')
           }.width('100%')
         }.width('100%').backgroundColor(Theme.CONTENT).borderRadius(Theme.CARD_RADIUS)
+        CheckinPanel()
         this.menu('coupon', '我的优惠券', RouteName.COUPONS)
         this.menu('pin', '收货地址', RouteName.ADDRESSES)
         this.menu('edit', '个人信息', RouteName.PROFILE)

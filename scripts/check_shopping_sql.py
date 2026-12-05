@@ -15,7 +15,7 @@ def schema_statements():
 
 
 def repository_sql():
-    return re.findall(r"'((?:SELECT|INSERT|UPDATE|DELETE)[^']*)'", REPOSITORY)
+    return [sql.replace("\\'", "'") for sql in re.findall(r"'((?:SELECT|INSERT|UPDATE|DELETE)(?:\\.|[^'\\])*)'", REPOSITORY)]
 
 
 def require(fragment):

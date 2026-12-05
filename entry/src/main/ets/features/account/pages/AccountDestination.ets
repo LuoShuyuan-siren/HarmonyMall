@@ -1,3 +1,5 @@
+import { AfterSalesPage } from './AfterSalesPage';
+import { SupportChatPage } from './SupportChatPage';
 import { AccountCollectionPage } from './AccountCollectionPage';
 import { RouteParams } from '../../../navigation/Routes';
 import { OrderStatus } from '../../../models/Models';
@@ -9,7 +11,7 @@ import { AccountOrdersPage } from './AccountOrdersPage';
 import { AccountProfilePage } from './AccountProfilePage';
 
 export function isAccountDestination(name: string): boolean {
-  return name === RouteName.RECENT || name === RouteName.OWNED || name === RouteName.COUPONS || name === RouteName.LOGIN || name === RouteName.REGISTER || name === RouteName.ORDERS ||
+  return name === RouteName.AFTER_SALES || name === RouteName.SUPPORT || name === RouteName.RECENT || name === RouteName.OWNED || name === RouteName.COUPONS || name === RouteName.LOGIN || name === RouteName.REGISTER || name === RouteName.ORDERS ||
     name === RouteName.ADDRESSES || name === RouteName.PROFILE;
 }
 
@@ -17,11 +19,14 @@ export function isAccountDestination(name: string): boolean {
 export struct AccountDestination {
   @Prop route: string = '';
   @State private shown: number = 0;
+  @State private refundId: string = '';
   @State private orderFilter?: OrderStatus = undefined;
   @State private dirty: boolean = false;
 
   private title(): string {
     switch (this.route) {
+      case RouteName.AFTER_SALES: return '退款/售后';
+      case RouteName.SUPPORT: return '简物客服';
       case RouteName.RECENT: return '足迹';
       case RouteName.OWNED: return '我拥有的';
       case RouteName.COUPONS: return '我的优惠券';
@@ -52,7 +57,11 @@ export struct AccountDestination {
 
   build() {
     NavDestination() {
-      if (this.route === RouteName.RECENT || this.route === RouteName.OWNED || this.route === RouteName.COUPONS) {
+      if (this.route === RouteName.AFTER_SALES) {
+        AfterSalesPage({ shown: this.shown })
+      } else if (this.route === RouteName.SUPPORT) {
+        SupportChatPage({ shown: this.shown, refundId: this.refundId })
+      } else if (this.route === RouteName.RECENT || this.route === RouteName.OWNED || this.route === RouteName.COUPONS) {
         AccountCollectionPage({ kind: this.route, shown: this.shown })
       } else if (this.route === RouteName.LOGIN || this.route === RouteName.REGISTER) {
         AccountAuthPage({ register: this.route === RouteName.REGISTER })
@@ -68,6 +77,7 @@ export struct AccountDestination {
     .backgroundColor(Theme.PAGE)
     .onReady((context: NavDestinationContext) => {
       const params = context.pathInfo.param as RouteParams | undefined;
+      this.refundId = params?.id ?? '';
       this.orderFilter = params?.id === 'PENDING_PAYMENT' ? OrderStatus.PENDING_PAYMENT : undefined;
     })
     .onShown(() => { this.shown++; })
