@@ -1,3 +1,5 @@
+import { SpendingLedgerRepository } from '../../../main/ets/features/extras/repositories/SpendingLedgerRepository';
+import { StatisticsViewModel } from '../../../main/ets/features/extras/viewmodels/StatisticsViewModel';
 import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { UIAbility } from '@kit.AbilityKit';
@@ -47,6 +49,18 @@ export default function afterSalesRegression(): void {
       const before = await repository.getMonthlySpend('1970-01');
       if (before.ok === false) { throw new Error(before.message); }
       expect(before.value.totalCents).assertEqual(150);
+      const ledger = new SpendingLedgerRepository(database,session);
+      const entries = await ledger.list(session.current(),'1970-01');
+      expect(entries.length).assertEqual(1);
+      expect(entries[0].netCents).assertEqual(150);
+      expect(entries[0].quantity).assertEqual(2);
+      expect(entries[0].name).assertEqual('Snapshot');
+      expect(entries[0].refunded).assertFalse();
+      expect((await ledger.list(session.current(),'1970-02')).length).assertEqual(0);
+      const model = new StatisticsViewModel(session);
+      model.month = '2024-02';
+      model.stats = { month: '2024-02',totalCents: 2900,paidOrderCount: 1,categories: [] };
+      expect(model.dailyAverage()).assertEqual(100);
       expect((await service.send('refund please')).ok).assertTrue();
       expect((await service.send('  ')).ok).assertFalse();
       const messages = await service.messages();
@@ -56,6 +70,7 @@ export default function afterSalesRegression(): void {
       const other = await service.list();
       if (other.ok === false) { throw new Error(other.message); }
       expect(other.value.length).assertEqual(0);
+      expect((await ledger.list(session.current(),'1970-01')).length).assertEqual(0);
       expect((await service.apply('i','forbidden')).ok).assertFalse();
       expect((await service.complete(id)).ok).assertFalse();
       const otherMessages = await service.messages();
@@ -71,6 +86,10 @@ export default function afterSalesRegression(): void {
       const after = await repository.getMonthlySpend('1970-01');
       if (after.ok === false) { throw new Error(after.message); }
       expect(after.value.totalCents).assertEqual(0);
+      const refundedEntries = await ledger.list(session.current(),'1970-01');
+      expect(refundedEntries.length).assertEqual(1);
+      expect(refundedEntries[0].netCents).assertEqual(0);
+      expect(refundedEntries[0].refunded).assertTrue();
       const finalMessages = await restored.messages();
       if (finalMessages.ok === false) { throw new Error(finalMessages.message); }
       expect(finalMessages.value.length).assertEqual(4);

@@ -13,7 +13,7 @@ export class BudgetRepository {
     return snapshot.userId;
   }
 
-  private async read(store: relationalStore.RdbStore, userId: string, month: string): Promise<Budget | undefined> {
+  private async read(store: relationalStore.RdbStore | relationalStore.Transaction, userId: string, month: string): Promise<Budget | undefined> {
     const rows = await store.querySql('SELECT limit_cents, updated_at FROM budgets WHERE user_id = ? AND month = ?', [userId, month]);
     try {
       if (!rows.goToNextRow()) { return undefined; }
@@ -28,20 +28,27 @@ export class BudgetRepository {
   }
 
   async save(snapshot: SessionSnapshot, month: string, cents: number): Promise<Budget> {
-    return this.database.transaction(async (store: relationalStore.RdbStore): Promise<Budget> => {
+    return this.database.run(async (store: relationalStore.RdbStore): Promise<Budget> => {
       const userId: string = this.userId(snapshot);
-      const current: Budget | undefined = await this.read(store, userId, month);
-      const now: number = Date.now();
-      if (current === undefined) {
-        await store.executeSql('INSERT INTO budgets (user_id, month, limit_cents, updated_at) VALUES (?, ?, ?, ?)',
-          [userId, month, cents, now]);
-      } else {
-        await store.executeSql('UPDATE budgets SET limit_cents = ?, updated_at = ? WHERE user_id = ? AND month = ?',
-          [cents, now, userId, month]);
+      const transaction = await store.createTransaction();
+      try {
+        const current = await this.read(transaction,userId,month);
+        const now: number = Date.now();
+        if (current === undefined) {
+          await transaction.execute('INSERT INTO budgets (user_id, month, limit_cents, updated_at) VALUES (?, ?, ?, ?)',
+            [userId,month,cents,now]);
+        } else {
+          await transaction.execute('UPDATE budgets SET limit_cents = ?, updated_at = ? WHERE user_id = ? AND month = ?',
+            [cents,now,userId,month]);
+        }
+        const saved = await this.read(transaction,userId,month);
+        if (saved === undefined || saved.limitCents !== cents) { throw new Error('Budget write failed'); }
+        await transaction.commit();
+        return saved;
+      } catch (error) {
+        await transaction.rollback();
+        throw new Error('Budget save failed');
       }
-      const saved: Budget | undefined = await this.read(store, userId, month);
-      if (saved === undefined || saved.limitCents !== cents) { throw new Error('Budget write failed'); }
-      return saved;
     });
   }
 }

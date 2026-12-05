@@ -1,3 +1,4 @@
+import { SpendingLedgerRepository } from './repositories/SpendingLedgerRepository';
 import { Database } from '../../infrastructure/database/Database';
 import { SessionContext } from '../../infrastructure/SessionContext';
 import { SpendingReadPort } from '../../models/contracts/Services';
@@ -25,7 +26,7 @@ export class ExtrasModule {
     this.statistics = new StatisticsServiceImpl(session, spending);
     this.favoritesViewModel = new FavoritesViewModel(this.favorites, session);
     this.budgetViewModel = new BudgetViewModel(session, this.budget);
-    this.statisticsViewModel = new StatisticsViewModel(session, this.statistics);
+    this.statisticsViewModel = new StatisticsViewModel(session, this.statistics, new SpendingLedgerRepository(database,session));
   }
   // Account/session integration must call this immediately after logout or account replacement,
   // including when a page remains visible; SessionContext itself has no subscription API.

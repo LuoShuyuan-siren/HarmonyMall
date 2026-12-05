@@ -132,7 +132,7 @@ struct Index {
         Tabs({ barPosition: BarPosition.End }) {
           TabContent() { CatalogHome() }.tabBar('首页')
           TabContent() { CartPage({ shown: this.cartShown }) }.tabBar('购物车').onWillShow(() => { this.cartShown++; })
-          TabContent() { Column() { Button('月度预算').backgroundColor(Theme.PRIMARY).onClick(() => { openRoute(RouteName.BUDGET); }); StatisticsPage({ viewModel: this.extras.statisticsViewModel, showBack: false }) } }.tabBar('消费').onWillShow(() => { this.extras.synchronizeSession(); this.extras.statisticsViewModel.load(); })
+          TabContent() { StatisticsPage({ viewModel: this.extras.statisticsViewModel, showBack: false }) }.tabBar('消费').onWillShow(() => { this.extras.synchronizeSession(); this.extras.statisticsViewModel.load(); })
           TabContent() { AccountHome() }.tabBar('我的')
         }.barMode(BarMode.Fixed).barBackgroundColor(Theme.CONTENT)
       } else {
