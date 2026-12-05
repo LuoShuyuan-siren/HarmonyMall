@@ -5,7 +5,7 @@ import { BudgetPage } from '../features/extras/pages/BudgetPage';
 import { AccountHome } from '../features/account/pages/AccountHome';
 import { AccountDestination, isAccountDestination } from '../features/account/pages/AccountDestination';
 import { registerAccountServices } from '../features/account/services/AccountServices';
-import { CatalogHome } from '../features/catalog/pages/CatalogBrowse';
+import { HomePage } from '../features/home/pages/HomePage';
 import { CatalogDestination, isCatalogDestination } from '../features/catalog/pages/CatalogDestination';
 import { registerCatalogServices } from '../features/catalog/services/CatalogServices';
 import { common } from '@kit.AbilityKit';
@@ -22,6 +22,7 @@ import { registerShoppingServices } from '../features/shopping/services/Shopping
 struct Index {
   @State extras: ExtrasModule = new ExtrasModule(appContainer.database, appContainer.session);
   @State cartShown: number = 0;
+  @State homeActive: boolean = true;
   @State splashVisible: boolean = true;
   private splashTimer: number = -1;
   @State ready: boolean = false;
@@ -130,7 +131,8 @@ struct Index {
         }.width('100%').height('100%').justifyContent(FlexAlign.Center).backgroundColor(Theme.PAGE)
       } else if (this.ready) {
         Tabs({ barPosition: BarPosition.End }) {
-          TabContent() { CatalogHome() }.tabBar('首页')
+          TabContent() { HomePage({ active: this.homeActive }) }.tabBar('首页')
+            .onWillShow(() => { this.homeActive = true; }).onWillHide(() => { this.homeActive = false; })
           TabContent() { CartPage({ shown: this.cartShown }) }.tabBar('购物车').onWillShow(() => { this.cartShown++; })
           TabContent() { StatisticsPage({ viewModel: this.extras.statisticsViewModel, showBack: false }) }.tabBar('消费').onWillShow(() => { this.extras.synchronizeSession(); this.extras.statisticsViewModel.load(); })
           TabContent() { AccountHome() }.tabBar('我的')

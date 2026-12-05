@@ -77,7 +77,9 @@ export struct CartPage {
           List({ space: 12 }) {
             ForEach(this.lines, (line: CartLine) => {
               ListItem() { this.cartRow(line) }
-            }, (line: CartLine) => line.item.id)
+            }, (line: CartLine): string => line.item.id + ':' + line.item.quantity.toString() + ':' +
+              line.item.selected.toString() + ':' + line.available.toString() + ':' +
+              line.product.updatedAt.toString() + ':' + line.product.priceCents.toString())
           }
           .layoutWeight(1)
           .width('100%')
@@ -149,7 +151,9 @@ export struct CartPage {
         }
         Text(formatCents(line.product.priceCents)).fontSize(14).fontColor(Theme.PRIMARY)
         Row({ space: 8 }) {
-          Button('-')
+          Button('-', { type: ButtonType.Normal })
+            .padding(0)
+            .fontFamily('sans-serif')
             .width(36)
             .height(36)
             .fontSize(18)
@@ -159,7 +163,9 @@ export struct CartPage {
             .border({ width: 1, color: Theme.DIVIDER })
             .onClick(() => { this.decrease(line); })
           Text(line.item.quantity.toString()).fontSize(16).fontColor(Theme.PRIMARY).width(28).textAlign(TextAlign.Center)
-          Button('+')
+          Button('+', { type: ButtonType.Normal })
+            .padding(0)
+            .fontFamily('sans-serif')
             .width(36)
             .height(36)
             .fontSize(18)
@@ -316,10 +322,17 @@ export struct CartPage {
     this.busy = true;
     const snapshot = appContainer.session.current();
     const revision = this.revision;
-    const model = await this.controller.setQuantity(itemId, quantity);
-    if (!this.mounted || revision !== this.revision || !appContainer.session.isCurrent(snapshot)) { return; }
-    this.apply(model);
-    this.busy = false;
+    try {
+      const model = await this.controller.setQuantity(itemId, quantity);
+      if (!this.mounted || revision !== this.revision || !appContainer.session.isCurrent(snapshot)) { return; }
+      this.apply(model);
+    } catch (error) {
+      if (this.mounted && revision === this.revision && appContainer.session.isCurrent(snapshot)) {
+        this.message = '商品数量修改失败，请重试。';
+      }
+    } finally {
+      if (revision === this.revision) { this.busy = false; }
+    }
   }
 
   private confirmRemove(line: CartLine): void {

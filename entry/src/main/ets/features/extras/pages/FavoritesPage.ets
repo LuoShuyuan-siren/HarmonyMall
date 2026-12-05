@@ -26,15 +26,15 @@ export struct FavoritesPage {
   build() {
     Column({ space: 16 }) {
       Row() {
-        Button('返回').onClick(() => { this.onBack(); })
+        Button('返回').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).onClick(() => { this.onBack(); })
         Text('我的收藏').fontSize(24).fontWeight(FontWeight.Medium).layoutWeight(1).textAlign(TextAlign.Center)
-        Button('刷新').enabled(!this.viewModel.refreshing && !this.viewModel.loading)
+        Button('刷新').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).enabled(!this.viewModel.refreshing && !this.viewModel.loading)
           .onClick(() => { this.viewModel.load(true); })
       }.width('100%')
       Text('已加载 ' + this.viewModel.items.length + ' 件收藏').fontColor(Theme.SECONDARY)
       if (this.viewModel.error.length > 0) {
         Text(this.viewModel.error).fontColor(Theme.PRIMARY)
-        Button('重试').onClick(() => {
+        Button('重试').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).onClick(() => {
           this.viewModel.load(true);
         })
       }
@@ -54,11 +54,11 @@ export struct FavoritesPage {
                 Column({ space: 8 }) {
                   Text(product.name).fontSize(18).maxLines(2)
                   if (this.onProduct !== undefined) {
-                    Button('查看详情').onClick(() => { if (this.onProduct !== undefined) { this.onProduct(product.id); } })
+                    Button('查看详情').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).onClick(() => { if (this.onProduct !== undefined) { this.onProduct(product.id); } })
                   }
                   Text(formatCents(product.priceCents)).fontColor(Theme.PRIMARY)
                   Text(product.isActive ? '已收藏' : '已收藏 · 商品已下架').fontColor(Theme.SECONDARY)
-                  Button(this.viewModel.removingIds.includes(product.id) ? '正在取消' : '取消收藏')
+                  Button(this.viewModel.removingIds.includes(product.id) ? '正在取消' : '取消收藏').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT)
                     .enabled(this.viewModel.removingIds.length === 0 && !this.viewModel.refreshing)
                     .onClick(() => { this.viewModel.remove(product.id); })
                 }.layoutWeight(1).alignItems(HorizontalAlign.Start)
@@ -68,7 +68,7 @@ export struct FavoritesPage {
           ListItem() {
             if (this.viewModel.loadingMore) { Text('正在加载更多').fontColor(Theme.SECONDARY) }
             else if (this.viewModel.hasMore) {
-              Button('加载更多').onClick(() => { this.viewModel.loadMore(); })
+              Button('加载更多').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).onClick(() => { this.viewModel.loadMore(); })
             } else if (this.viewModel.items.length > 0) { Text('已显示全部收藏').fontColor(Theme.SECONDARY) }
           }
         }.onReachEnd(() => { this.viewModel.loadMore(); }).width('100%').height('100%')
