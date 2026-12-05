@@ -29,13 +29,13 @@ export struct StatisticsPage {
     ],confirm: { value: '取消',action: () => {} } });
   }
   @Builder
-  metric(icon: string, label: string, amount: string) {
+  metric(icon: string, label: string, daily: boolean) {
     Column({ space: 12 }) {
       Row({ space: 8 }) {
         Image($rawfile('icons/' + icon + '.svg')).width(20).height(20)
         Text(label).fontSize(14).fontColor(Theme.SECONDARY)
       }
-      Text(amount).fontSize(26).fontWeight(FontWeight.Medium).fontColor(Theme.PRIMARY)
+      Text(this.viewModel.stats === undefined ? '—' : formatCents(daily ? this.viewModel.dailyAverage() : this.viewModel.stats.totalCents)).fontSize(26).fontWeight(FontWeight.Medium).fontColor(Theme.PRIMARY)
         .maxLines(1).minFontSize(16).maxFontSize(26).textOverflow({ overflow: TextOverflow.Ellipsis })
     }.layoutWeight(1).alignItems(HorizontalAlign.Start)
   }
@@ -92,9 +92,9 @@ export struct StatisticsPage {
               .enabled(!this.viewModel.loading && this.viewModel.month < currentShanghaiMonth()).accessibilityText('下个月').onClick(() => { this.viewModel.shiftMonth(1); })
           }.width('100%')
           Row({ space: 16 }) {
-            this.metric('wallet','本月净消费',this.viewModel.stats ? formatCents(this.viewModel.stats.totalCents) : '—')
+            this.metric('wallet','本月净消费',false)
             Divider().vertical(true).height(64).color(Theme.DIVIDER)
-            this.metric('calendar','日均消费',this.viewModel.stats ? formatCents(this.viewModel.dailyAverage()) : '—')
+            this.metric('calendar','日均消费',true)
           }.width('100%').padding(20).backgroundColor(Theme.CONTENT).borderRadius(Theme.CARD_RADIUS)
           Row() {
             Text('已支付 ' + (this.viewModel.stats?.paidOrderCount ?? 0) + ' 笔订单').fontSize(14).fontColor(Theme.SECONDARY).layoutWeight(1)
