@@ -13,6 +13,7 @@ import { catalogSearchHistory } from '../viewmodels/CatalogSearchHistory';
 @Component
 struct CatalogBrowse {
   @Prop searchMode: boolean = false;
+  @Prop showBrowseHeader: boolean = true;
   @State private categories: Category[] = [];
   @State private categoryError: boolean = false;
   @State private categoryId: string = '';
@@ -221,7 +222,7 @@ struct CatalogBrowse {
         if (this.searchError) {
           Text(this.searchError).fontSize(13).fontColor(Theme.SECONDARY)
         }
-      } else {
+      } else if (this.showBrowseHeader) {
         Text('简物')
           .fontSize(32)
           .fontWeight(FontWeight.Bold)
@@ -483,8 +484,10 @@ struct CatalogBrowse {
 
 @Component
 export struct CatalogHome {
+  @Prop showBrowseHeader: boolean = true;
+
   build() {
-    CatalogBrowse()
+    CatalogBrowse({ showBrowseHeader: this.showBrowseHeader })
   }
 }
 

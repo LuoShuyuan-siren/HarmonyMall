@@ -22,18 +22,18 @@ export struct BudgetPage {
     Scroll() {
       Column({ space: 16 }) {
         Row() {
-          Button('返回').onClick(() => { this.leave(() => { this.onBack(); }); })
+          Button('返回').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).onClick(() => { this.leave(() => { this.onBack(); }); })
           Text('我的预算').fontSize(24).fontWeight(FontWeight.Medium).layoutWeight(1).textAlign(TextAlign.Center)
         }.width('100%')
         Row({ space: 16 }) {
-          Button('上月').enabled(!this.viewModel.saving).onClick(() => { this.leave(() => { this.viewModel.shiftMonth(-1); }); })
+          Button('上月').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).enabled(!this.viewModel.saving).onClick(() => { this.leave(() => { this.viewModel.shiftMonth(-1); }); })
           Text(this.viewModel.month).layoutWeight(1).textAlign(TextAlign.Center)
-          Button('下月').enabled(!this.viewModel.saving).onClick(() => { this.leave(() => { this.viewModel.shiftMonth(1); }); })
+          Button('下月').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).enabled(!this.viewModel.saving).onClick(() => { this.leave(() => { this.viewModel.shiftMonth(1); }); })
         }.width('100%')
         if (this.viewModel.loading) { LoadingProgress().width(32).height(32) }
         if (this.viewModel.error.length > 0) {
           Text(this.viewModel.error)
-          Button('重试').enabled(!this.viewModel.saving).onClick(() => { this.viewModel.load(); })
+          Button('重试').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).enabled(!this.viewModel.saving).onClick(() => { this.viewModel.load(); })
         }
         if (this.viewModel.budgetLoaded) {
           Column({ space: 12 }) {
@@ -49,7 +49,7 @@ export struct BudgetPage {
         }
         if (this.viewModel.impactError.length > 0) {
           Text(this.viewModel.impactError).fontColor(Theme.SECONDARY)
-          Button('重新读取消费').onClick(() => { this.viewModel.calculate(); })
+          Button('重新读取消费').backgroundColor('#4F6D8A').fontColor(Theme.CONTENT).onClick(() => { this.viewModel.calculate(); })
         }
         if (this.viewModel.impact !== undefined) {
           Column({ space: 12 }) {
