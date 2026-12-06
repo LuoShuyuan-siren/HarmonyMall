@@ -1,3 +1,4 @@
+import { CatalogImage } from '../../catalog/components/CatalogImage';
 import { appContainer } from '../../../infrastructure/AppContainer';
 import { Theme } from '../../../common/theme/Theme';
 import { CartLine, Order } from '../../../models/Models';
@@ -137,7 +138,7 @@ export struct CartPage {
         .selectedColor(Theme.PRIMARY)
         .onChange((value: boolean) => { this.toggle(line.item.id, value); })
       Column() {
-        Text(line.product.name.substring(0, 1)).fontSize(20).fontColor(Theme.PRIMARY)
+        CatalogImage({ imageKey: line.product.imageKey, label: line.product.name })
       }
       .width(72)
       .height(72)
